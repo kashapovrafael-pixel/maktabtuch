@@ -10,6 +10,9 @@ namespace Maktabtuch
         public static string SettingsDir =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Maktabtuch");
 
+        /// <summary>Снимки на сборочном сервере: ошибки пишем в журнал, окна с сообщениями не показываем.</summary>
+        public static bool ScreenshotMode;
+
         private void OnStartup(object sender, StartupEventArgs e)
         {
             if (e.Args.Length == 2 && e.Args[0] == "--render-models")
@@ -23,6 +26,7 @@ namespace Maktabtuch
             var win = new MainWindow();
             if (e.Args.Length == 2 && e.Args[0] == "--screenshot")
             {
+                ScreenshotMode = true;
                 win.WindowState = WindowState.Normal;
                 win.Width = 1600;
                 win.Height = 900;
@@ -52,6 +56,7 @@ namespace Maktabtuch
                 File.AppendAllText(Path.Combine(SettingsDir, "error.log"), $"{DateTime.Now:u} {e.Exception}\n\n");
             }
             catch { /* журнал не обязателен */ }
+            if (ScreenshotMode) { e.Handled = true; return; }
             MessageBox.Show(e.Exception.Message, "Maktabtuch", MessageBoxButton.OK, MessageBoxImage.Warning);
             e.Handled = true;
         }

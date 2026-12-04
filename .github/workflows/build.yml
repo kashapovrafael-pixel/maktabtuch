@@ -39,6 +39,8 @@ jobs:
           $p = Start-Process -FilePath publish\Maktabtuch.exe -ArgumentList "--screenshot", "$pwd\previews\ui" -PassThru
           if (-not $p.WaitForExit(90000)) { $p.Kill() }
           Get-ChildItem previews\ui
+          $log = Join-Path $env:APPDATA "Maktabtuch\error.log"
+          if (Test-Path $log) { Get-Content $log | Select-Object -First 60; Copy-Item $log previews\ui\error.log }
           Get-ChildItem previews
 
       - name: Publish previews to the previews branch
