@@ -150,6 +150,9 @@ namespace Maktabtuch
             });
             ToolsLayer.Children.Add(w);
             w.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            // Широкая линейка на небольшом экране: уменьшаем, чтобы помещалась целиком
+            if (rotatable && BoardHost.ActualWidth > 0 && w.DesiredSize.Width > BoardHost.ActualWidth * 0.9)
+                w.SetScale(BoardHost.ActualWidth * 0.9 / w.DesiredSize.Width);
             double x = Math.Max(10, (BoardHost.ActualWidth - w.DesiredSize.Width) / 2);
             double y = Math.Max(10, (BoardHost.ActualHeight - w.DesiredSize.Height) / 2);
             w.PlaceAt(x + ToolsLayer.Children.Count * 20, y + ToolsLayer.Children.Count * 20);

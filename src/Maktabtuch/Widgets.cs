@@ -234,6 +234,11 @@ namespace Maktabtuch
         /// <summary>Текущий масштаб инструмента.</summary>
         public double ScaleFactor => _scale.ScaleX;
 
+        public void SetScale(double s)
+        {
+            _scale.ScaleX = _scale.ScaleY = Math.Max(0.4, Math.Min(3, s));
+        }
+
         private void ScaleBy(double k)
         {
             double s = Math.Max(0.4, Math.Min(3, _scale.ScaleX * k));

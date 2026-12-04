@@ -195,6 +195,7 @@ namespace Maktabtuch
                 Stretch = Stretch.Uniform,
                 HorizontalAlignment = HorizontalAlignment.Center
             };
+            shapeIcon.SetResourceReference(Shape.StrokeProperty, "ThemeFg");
             _shapeBtn = MakeButton("", "shapes", () => OnToolClicked(Tool.Shape), shapeIcon);
             _toolButtons[Tool.Shape] = _shapeBtn;
             Bar.Children.Add(_shapeBtn);
