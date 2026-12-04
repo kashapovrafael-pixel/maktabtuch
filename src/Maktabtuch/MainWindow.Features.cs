@@ -166,6 +166,7 @@ namespace Maktabtuch
             Item("\uE7AD", "protractor", () => AddWidget(WidgetFactory.Protractor(), null, true));
             Item("\uE916", "stopwatch", () => { var (v, stop) = WidgetFactory.Stopwatch(); AddWidget(v, stop); });
             Item("\uE716", "randomStudent", () => { var (v, stop) = WidgetFactory.RandomStudent(this); AddWidget(v, stop); });
+            Item("\uE8EF", "mathExample", () => { var (v, stop) = WidgetFactory.MathExample(this); AddWidget(v, stop); });
             Item("\uE8B1", "dice", () => { var (v, stop) = WidgetFactory.Dice(); AddWidget(v, stop); });
             popup = MakePopup(_toolsBtn, root);
         }

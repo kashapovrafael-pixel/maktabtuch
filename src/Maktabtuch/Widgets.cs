@@ -151,7 +151,7 @@ namespace Maktabtuch
             // Линейку и транспортир за тело не тащим: иначе они ползут, когда рядом рисуют ручкой.
             MouseLeftButtonDown += (_, e) =>
             {
-                if (_fixedBody || e.Handled) return;
+                if (_fixedBody || e.Handled || IsInInk(e.OriginalSource as DependencyObject)) return;
                 _dragStart = e.GetPosition(Parent as UIElement);
                 CaptureMouse();
             };
@@ -208,6 +208,17 @@ namespace Maktabtuch
         }
 
         private readonly Dictionary<TouchDevice, Point> _touches = new();
+
+        /// <summary>Нажатие внутри поля для письма (например, клетка ответа) не должно двигать панель.</summary>
+        private bool IsInInk(DependencyObject? d)
+        {
+            while (d != null && d != this)
+            {
+                if (d is InkCanvas) return true;
+                d = d is Visual ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+            }
+            return false;
+        }
 
         /// <summary>Касание пришлось на кнопку или ручку — его обрабатывают они сами.</summary>
         private bool IsOnControl(DependencyObject? d)
@@ -271,7 +282,7 @@ namespace Maktabtuch
         }
     }
 
-    public static class WidgetFactory
+    public static partial class WidgetFactory
     {
         private static readonly Brush Ink = new SolidColorBrush(Color.FromRgb(0x1C, 0x24, 0x30));
         private static readonly Brush Glass = new SolidColorBrush(Color.FromArgb(0xC8, 0xE3, 0xF2, 0xFD));
