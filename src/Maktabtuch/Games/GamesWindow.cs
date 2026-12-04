@@ -306,7 +306,7 @@ namespace Maktabtuch.Games
             root.Children.Add(top);
             if (shared)
             {
-                _sharedQuestion = new Border { CornerRadius = new CornerRadius(16), Background = new SolidColorBrush(Color.FromRgb(0xFA, 0xFB, 0xFD)), Margin = new Thickness(14, 4, 14, 4), Padding = new Thickness(12), Height = 150 };
+                _sharedQuestion = new Border { CornerRadius = new CornerRadius(16), Background = new SolidColorBrush(Color.FromRgb(0xFA, 0xFB, 0xFD)), Margin = new Thickness(14, 4, 14, 4), Padding = new Thickness(12), Height = 130 };
                 DockPanel.SetDock(_sharedQuestion, Dock.Top);
                 root.Children.Add(_sharedQuestion);
             }
@@ -354,7 +354,14 @@ namespace Maktabtuch.Games
                 Grid.SetColumn(z.Root, i);
                 grid.Children.Add(z.Root);
                 zones.Add(z);
-                if (shared) z.Question.Visibility = Visibility.Collapsed;
+                if (shared)
+                {
+                    // Общий вопрос сверху, а в зоне игрока только кнопки ответов на всю высоту
+                    panel.Children.Remove(z.Question);
+                    panel.Children.Remove(z.Options);
+                    z.Options.ClearValue(HeightProperty);
+                    panel.Children.Add(z.Options);
+                }
                 else NextTask(z);
             }
             if (_theme == "race")
@@ -557,12 +564,12 @@ namespace Maktabtuch.Games
                 head.Children.Add(charName);
                 DockPanel.SetDock(head, Dock.Top);
                 panel.Children.Add(head);
-                var choices = new System.Windows.Controls.Primitives.UniformGrid { Columns = 4 };
+                var choices = new System.Windows.Controls.Primitives.UniformGrid { Columns = 4, VerticalAlignment = VerticalAlignment.Top };
                 var cells = new List<Border>();
                 for (int k = 0; k < Characters.Count; k++)
                 {
                     int kind = k;
-                    var cell = new Border { CornerRadius = new CornerRadius(12), Margin = new Thickness(4), Padding = new Thickness(4), BorderThickness = new Thickness(3), Child = Characters.Draw(k, 70) };
+                    var cell = new Border { CornerRadius = new CornerRadius(12), Margin = new Thickness(4), Padding = new Thickness(4), BorderThickness = new Thickness(3), Width = 86, Height = 86, Child = Characters.Draw(k, 70) };
                     cells.Add(cell);
                     OnTap(cell, () =>
                     {
@@ -579,7 +586,7 @@ namespace Maktabtuch.Games
                     b.Background = on ? Brushes.White : new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF));
                     b.BorderBrush = on ? new SolidColorBrush(color) : Brushes.Transparent;
                 }
-                panel.Children.Add(choices);
+                panel.Children.Add(new Viewbox { Child = choices, StretchDirection = StretchDirection.Both, VerticalAlignment = VerticalAlignment.Top, MaxHeight = 260 });
                 var zone = new Border
                 {
                     CornerRadius = new CornerRadius(18),
@@ -776,7 +783,7 @@ namespace Maktabtuch.Games
                 }
             };
             _anim.Start();
-            return new Viewbox { Child = c, Height = 210, Margin = new Thickness(8, 0, 8, 0) };
+            return new Viewbox { Child = c, Height = CurrentCustom != null ? 160 : 210, Margin = new Thickness(8, 0, 8, 0) };
         }
 
         /// <summary>
