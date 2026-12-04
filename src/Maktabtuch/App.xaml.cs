@@ -16,6 +16,7 @@ namespace Maktabtuch
             var win = new MainWindow();
             win.Show();
             if (e.Args.Length > 0 && File.Exists(e.Args[0])) win.OpenFile(e.Args[0]);
+            else if (Autosave.Exists) win.RecoverAutosave();
         }
 
         private void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
@@ -57,7 +58,7 @@ namespace Maktabtuch
                         var val = line.Substring(eq + 1).Trim();
                         switch (key)
                         {
-                            case "lang": s.Lang = val == "uz" ? "uz" : "ru"; break;
+                            case "lang": s.Lang = val is "uz" or "en" ? val : "ru"; break;
                             case "dock": s.Dock = val; break;
                             case "catalogUrl": s.CatalogUrl = val; break;
                         }

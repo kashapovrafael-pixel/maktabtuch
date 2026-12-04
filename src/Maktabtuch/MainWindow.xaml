@@ -1,6 +1,7 @@
 <Window x:Class="Maktabtuch.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Maktabtuch"
         Title="Maktabtuch"
         Icon="Assets/app.png"
         Width="1280" Height="800"
@@ -21,6 +22,7 @@
                 <Border x:Name="BoardBg" Background="White"/>
                 <Image x:Name="PageImage" Stretch="Uniform" IsHitTestVisible="False"
                        RenderOptions.BitmapScalingMode="HighQuality"/>
+                <local:CoordAxes x:Name="Axes" Visibility="Collapsed" IsHitTestVisible="False"/>
                 <InkCanvas x:Name="Ink"
                            Background="Transparent"
                            Stylus.IsPressAndHoldEnabled="False"
@@ -31,6 +33,9 @@
                     <Path x:Name="PreviewPath" StrokeThickness="4" Stroke="Black"
                           StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                 </Canvas>
+
+                <!-- Линейка, транспортир, секундомер и другие инструменты -->
+                <Canvas x:Name="ToolsLayer"/>
 
                 <!-- Шторка -->
                 <Grid x:Name="Curtain" Visibility="Collapsed" VerticalAlignment="Top" Height="400">

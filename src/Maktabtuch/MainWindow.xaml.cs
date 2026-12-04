@@ -50,7 +50,7 @@ namespace Maktabtuch
         // ---------- Кнопки ----------
         private readonly Dictionary<Button, string> _labelKeys = new();
         private readonly Dictionary<Tool, Button> _toolButtons = new();
-        private Button _menuBtn = null!, _toolsBtn = null!;
+        private Button _menuBtn = null!, _toolsBtn = null!, _dupBtn = null!;
         private Button _undoBtn = null!, _redoBtn = null!, _deleteBtn = null!, _colorBtn = null!, _fullBtn = null!, _shapeBtn = null!;
         private TextBlock _pageLabel = null!;
         private Ellipse _colorSwatch = null!;
@@ -90,6 +90,7 @@ namespace Maktabtuch
             ApplyDock(Settings.Current.Dock);
             InitCurtain();
             InitTimer();
+            InitAutosave();
 
             _toastTimer.Tick += (_, _) => { Toast.Visibility = Visibility.Collapsed; _toastTimer.Stop(); };
 
@@ -221,6 +222,8 @@ namespace Maktabtuch
 
             _deleteBtn = MakeButton("", "delete", DeleteSelection);
             Bar.Children.Add(_deleteBtn);
+            _dupBtn = MakeButton("\uE8C8", "duplicate", DuplicateSelection);
+            Bar.Children.Add(_dupBtn);
 
             Bar.Children.Add(Separator());
 
@@ -234,6 +237,8 @@ namespace Maktabtuch
             _toolsBtn = MakeButton("\uE90F", "tools", ShowToolsMenu);
             Bar.Children.Add(_toolsBtn);
             Bar.Children.Add(MakeButton("\uE82D", "books", ShowBooks));
+            Bar.Children.Add(MakeButton("\uE9D5", "tests", ShowTests));
+            Bar.Children.Add(MakeButton("", "models3d", Show3D, new TextBlock { Text = "3D", FontSize = 24, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center }));
 
             // Страницы
             Bar.Children.Add(MakeButton("", "", () => GoToPage(_current - 1)));
@@ -277,6 +282,8 @@ namespace Maktabtuch
             bool hasSelection = _tool == Tool.Select &&
                                 (Ink.GetSelectedStrokes().Count > 0 || Ink.GetSelectedElements().Count > 0);
             _deleteBtn.Visibility = _tool == Tool.Select ? Visibility.Visible : Visibility.Collapsed;
+            _dupBtn.Visibility = _deleteBtn.Visibility;
+            _dupBtn.IsEnabled = hasSelection;
             _deleteBtn.IsEnabled = hasSelection;
             _colorBtn.Visibility = _tool == Tool.Select ? Visibility.Collapsed : Visibility.Visible;
 
@@ -553,11 +560,13 @@ namespace Maktabtuch
             }
 
             Item("", "new", NewLesson);
+            Item("\uE8A1", "templates", ShowTemplates);
             Item("", "open", OpenWithDialog);
             Item("\uEA90", "openPdf", OpenOwnPdf);
             Item("", "save", () => Save(false));
             Item("", "saveAs", () => Save(true));
             Item("", "export", ExportPng);
+            Item("\uEA90", "exportPdf", () => _ = ExportPdfAsync());
 
             root.Children.Add(PopupHeader(Loc.T("background")));
             var bgRow = new WrapPanel();
@@ -579,7 +588,16 @@ namespace Maktabtuch
             root.Children.Add(bgRow);
 
             root.Children.Add(new Border { Height = 1, Margin = new Thickness(0, 8, 0, 8), Background = new SolidColorBrush(Color.FromRgb(0x45, 0x4D, 0x5C)) });
-            Item("", "language", ToggleLanguage);
+            root.Children.Add(PopupHeader(Loc.T("language")));
+            var langRow = new WrapPanel();
+            foreach (var (code, name) in Loc.Languages)
+            {
+                var c = code;
+                var lb = new Button { Style = (Style)FindResource("ToolButton"), Height = 52, MinWidth = 96, Margin = new Thickness(0, 0, 6, 6), Tag = Loc.Lang == c ? "on" : null, Content = new TextBlock { Text = name, FontSize = 17 } };
+                lb.Click += (_, _) => { popup!.IsOpen = false; SetLanguage(c); };
+                langRow.Children.Add(lb);
+            }
+            root.Children.Add(langRow);
             Item("", "delPage", DeletePage);
             Item("", "about", ShowAbout);
             Item("", "exit", Close);
@@ -616,6 +634,12 @@ namespace Maktabtuch
                     return LinedBrush(Colors.White, Color.FromRgb(0xCF, 0xDD, 0xEE), 40 / (scale > 1 ? 4 : 1), true);
                 case BoardBackground.Lines:
                     return LinedBrush(Colors.White, Color.FromRgb(0xBF, 0xD0, 0xE6), 48 / (scale > 1 ? 4 : 1), false);
+                case BoardBackground.Coord:
+                    return LinedBrush(Colors.White, Color.FromRgb(0xDD, 0xE6, 0xF2), 40 / (scale > 1 ? 4 : 1), true);
+                case BoardBackground.Dots:
+                    return DotsBrush(32 / (scale > 1 ? 3 : 1));
+                case BoardBackground.Music:
+                    return StaffBrush(scale > 1 ? 0.25 : 1);
                 case BoardBackground.Green:
                     return new SolidColorBrush(Color.FromRgb(0x1E, 0x4D, 0x3A));
                 case BoardBackground.Black:
@@ -623,6 +647,30 @@ namespace Maktabtuch
                 default:
                     return Brushes.White;
             }
+        }
+
+        private static Brush DotsBrush(double step)
+        {
+            var group = new DrawingGroup();
+            group.Children.Add(new GeometryDrawing(Brushes.White, null, new RectangleGeometry(new Rect(0, 0, step, step))));
+            group.Children.Add(new GeometryDrawing(new SolidColorBrush(Color.FromRgb(0xA8, 0xB8, 0xCC)), null, new EllipseGeometry(new Point(step / 2, step / 2), 1.6, 1.6)));
+            var b = new DrawingBrush(group) { TileMode = TileMode.Tile, Viewport = new Rect(0, 0, step, step), ViewportUnits = BrushMappingMode.Absolute, Viewbox = new Rect(0, 0, step, step), ViewboxUnits = BrushMappingMode.Absolute, Stretch = Stretch.None };
+            b.Freeze();
+            return b;
+        }
+
+        /// <summary>Нотный стан: группы по 5 линий.</summary>
+        private static Brush StaffBrush(double k)
+        {
+            double gap = 16 * k, tile = 180 * k, top = 50 * k;
+            var group = new DrawingGroup();
+            group.Children.Add(new GeometryDrawing(Brushes.White, null, new RectangleGeometry(new Rect(0, 0, 100, tile))));
+            var pen = new Pen(new SolidColorBrush(Color.FromRgb(0x70, 0x7C, 0x8C)), Math.Max(0.6, 1.4 * k));
+            for (int i = 0; i < 5; i++)
+                group.Children.Add(new GeometryDrawing(null, pen, new LineGeometry(new Point(0, top + i * gap), new Point(100, top + i * gap))));
+            var b = new DrawingBrush(group) { TileMode = TileMode.Tile, Viewport = new Rect(0, 0, 100, tile), ViewportUnits = BrushMappingMode.Absolute, Viewbox = new Rect(0, 0, 100, tile), ViewboxUnits = BrushMappingMode.Absolute, Stretch = Stretch.None };
+            b.Freeze();
+            return b;
         }
 
         private static Brush LinedBrush(Color back, Color line, double step, bool grid)
@@ -654,6 +702,7 @@ namespace Maktabtuch
             bool wasDark = IsDark(page.Background);
             page.Background = bg;
             BoardBg.Background = BackgroundBrush(bg);
+            Axes.Visibility = bg == BoardBackground.Coord ? Visibility.Visible : Visibility.Collapsed;
             if (IsDark(bg) && !wasDark && _penColor == Colors.Black) _penColor = Colors.White;
             if (!IsDark(bg) && wasDark && _penColor == Colors.White) _penColor = Colors.Black;
             SetTool(_tool);
@@ -941,6 +990,7 @@ namespace Maktabtuch
             page.Strokes.StrokesChanged += Strokes_Changed;
             foreach (var el in page.Elements) Ink.Children.Add(el);
             BoardBg.Background = BackgroundBrush(page.Background);
+            Axes.Visibility = page.Background == BoardBackground.Coord ? Visibility.Visible : Visibility.Collapsed;
             RenderPageImage(page);
             UpdatePageLabel();
             UpdateButtons();
@@ -1062,6 +1112,7 @@ namespace Maktabtuch
                 BoardFile.Save(path, _pages);
                 _filePath = path;
                 _dirty = false;
+                Autosave.Clear();
                 UpdateTitle();
                 ShowToast(Loc.T("saved"));
                 return true;
@@ -1130,9 +1181,9 @@ namespace Maktabtuch
             LabelOf(_fullBtn).Text = Loc.T(_fullscreen ? "window" : "fullscreen");
         }
 
-        private void ToggleLanguage()
+        private void SetLanguage(string lang)
         {
-            Loc.Lang = Loc.Lang == "ru" ? "uz" : "ru";
+            Loc.Lang = lang;
             Settings.Current.Lang = Loc.Lang;
             Settings.Current.Save();
             ApplyLanguage();
@@ -1170,6 +1221,7 @@ namespace Maktabtuch
         private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
         {
             if (!ConfirmDiscard()) e.Cancel = true;
+            else Autosave.Clear();
         }
     }
 }

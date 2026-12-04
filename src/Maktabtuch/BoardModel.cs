@@ -10,7 +10,7 @@ using System.Windows.Media;
 
 namespace Maktabtuch
 {
-    public enum BoardBackground { White, Grid, Lines, Green, Black }
+    public enum BoardBackground { White, Grid, Lines, Dots, Coord, Music, Green, Black }
 
     public interface IUndoAction
     {

@@ -55,7 +55,7 @@ namespace Maktabtuch
         }
 
         /// <summary>Крупное поле ввода. Возвращает null, если нажали «Отмена».</summary>
-        public static string? Prompt(Window owner, string message, string initial = "", bool numeric = false)
+        public static string? Prompt(Window owner, string message, string initial = "", bool numeric = false, bool multiline = false)
         {
             string? result = null;
             var win = new Window
@@ -79,6 +79,9 @@ namespace Maktabtuch
                 FontSize = 26,
                 Margin = new Thickness(0, 16, 0, 24),
                 Padding = new Thickness(8),
+                AcceptsReturn = multiline,
+                Height = multiline ? 320 : double.NaN,
+                VerticalScrollBarVisibility = multiline ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled,
                 InputScope = numeric ? new System.Windows.Input.InputScope { Names = { new System.Windows.Input.InputScopeName(System.Windows.Input.InputScopeNameValue.Number) } } : null
             };
             root.Children.Add(box);
@@ -100,11 +103,11 @@ namespace Maktabtuch
             root.Children.Add(row);
             box.KeyDown += (_, e) =>
             {
-                if (e.Key == System.Windows.Input.Key.Enter) { result = box.Text; win.Close(); }
+                if (e.Key == System.Windows.Input.Key.Enter && !multiline) { result = box.Text; win.Close(); }
                 if (e.Key == System.Windows.Input.Key.Escape) win.Close();
             };
             win.Content = root;
-            win.Loaded += (_, _) => { box.Focus(); box.SelectAll(); };
+            win.Loaded += (_, _) => { box.Focus(); if (!multiline) box.SelectAll(); else box.CaretIndex = box.Text.Length; };
             win.ShowDialog();
             return result;
         }

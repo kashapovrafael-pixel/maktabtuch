@@ -43,7 +43,7 @@ namespace Maktabtuch
         private static HttpClient CreateHttp()
         {
             var h = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
-            h.DefaultRequestHeaders.UserAgent.ParseAdd("Maktabtuch/0.2");
+            h.DefaultRequestHeaders.UserAgent.ParseAdd("Maktabtuch/0.3");
             return h;
         }
 

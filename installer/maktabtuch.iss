@@ -49,4 +49,10 @@ Root: HKA; Subkey: "Software\Classes\Maktabtuch.Lesson\DefaultIcon"; ValueType: 
 Root: HKA; Subkey: "Software\Classes\Maktabtuch.Lesson\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Maktabtuch.exe"" ""%1"""
 
 [Run]
+; Разрешаем ученикам подключаться к тесту по Wi-Fi класса
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Maktabtuch"""; Flags: runhidden; Check: IsAdminInstallMode
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""Maktabtuch"" dir=in action=allow program=""{app}\Maktabtuch.exe"" enable=yes profile=private,domain,public"; Flags: runhidden; Check: IsAdminInstallMode
 Filename: "{app}\Maktabtuch.exe"; Description: "{cm:LaunchProgram,Maktabtuch}"; Flags: nowait postinstall skipifsilent
+
+[UninstallRun]
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""Maktabtuch"""; Flags: runhidden; RunOnceId: "DelFirewall"

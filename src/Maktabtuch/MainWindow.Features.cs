@@ -162,6 +162,11 @@ namespace Maktabtuch
             Item("", "timer", ShowTimer);
             Item("", "image", InsertImage);
             Item("", "openPdf", OpenOwnPdf);
+            Item("\uED5E", "ruler", () => AddWidget(WidgetFactory.Ruler(), null, true));
+            Item("\uE7AD", "protractor", () => AddWidget(WidgetFactory.Protractor(), null, true));
+            Item("\uE916", "stopwatch", () => { var (v, stop) = WidgetFactory.Stopwatch(); AddWidget(v, stop); });
+            Item("\uE716", "randomStudent", () => { var (v, stop) = WidgetFactory.RandomStudent(this); AddWidget(v, stop); });
+            Item("\uE8B1", "dice", () => { var (v, stop) = WidgetFactory.Dice(); AddWidget(v, stop); });
             popup = MakePopup(_toolsBtn, root);
         }
 
@@ -293,9 +298,14 @@ namespace Maktabtuch
         {
             var dlg = new OpenFileDialog { Filter = Loc.T("imageFilter") };
             if (dlg.ShowDialog(this) != true) return;
+            try { InsertImageBytes(File.ReadAllBytes(dlg.FileName)); }
+            catch (Exception ex) { Dialog.Info(this, Loc.T("openError") + "\n" + ex.Message); }
+        }
+
+        public void InsertImageBytes(byte[] bytes)
+        {
             try
             {
-                var bytes = File.ReadAllBytes(dlg.FileName);
                 var bmp = Decode(bytes, 1600);
                 // Большие фото пережимаем, чтобы файл урока оставался лёгким
                 if (bytes.Length > 1_500_000)
@@ -402,7 +412,11 @@ namespace Maktabtuch
 
         private int _renderTicket;
 
-        private async void RenderPageImage(BoardPage page)
+        private Task? _pageRenderTask;
+
+        private void RenderPageImage(BoardPage page) => _pageRenderTask = RenderPageImageAsync(page);
+
+        private async Task RenderPageImageAsync(BoardPage page)
         {
             int ticket = ++_renderTicket;
             PageImage.Source = null;

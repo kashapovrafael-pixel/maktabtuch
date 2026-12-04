@@ -1,0 +1,119 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maktabtuch</title>
+<style>
+  :root { --bg:#f3f5f9; --card:#fff; --fg:#1c2430; --muted:#6b7686; --accent:#1665c0; --ok:#2e7d32; --line:#d9dfe8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background:var(--bg); color:var(--fg); font-size:18px; }
+  header { background:var(--accent); color:#fff; padding:14px 16px; font-weight:600; }
+  main { max-width:640px; margin:0 auto; padding:16px; }
+  .card { background:var(--card); border-radius:14px; padding:16px; margin-bottom:14px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .q { font-weight:600; margin-bottom:12px; white-space:pre-wrap; }
+  .num { color:var(--muted); font-size:15px; margin-bottom:6px; }
+  label.opt { display:flex; align-items:center; gap:12px; padding:12px; border:1px solid var(--line); border-radius:10px; margin-bottom:8px; }
+  label.opt input { width:22px; height:22px; flex:none; }
+  input[type=text] { width:100%; font-size:18px; padding:12px; border:1px solid var(--line); border-radius:10px; }
+  button { width:100%; font-size:19px; padding:14px; border:0; border-radius:12px; background:var(--accent); color:#fff; font-weight:600; }
+  button:disabled { opacity:.5; }
+  .big { font-size:42px; font-weight:700; text-align:center; margin:12px 0; color:var(--ok); }
+  .center { text-align:center; }
+  .err { color:#c62828; margin-top:10px; }
+</style>
+</head>
+<body>
+<header id="title">Maktabtuch</header>
+<main id="app"><div class="card center">…</div></main>
+<script>
+var T = {
+  ru: { name:"Ваше имя и фамилия", start:"Начать", send:"Отправить ответы", sure:"Отправить ответы? Изменить их потом нельзя.", done:"Ответы отправлены!", result:"Правильных ответов", closed:"Тест закрыт учителем.", err:"Нет связи с доской. Проверьте, что вы подключены к Wi-Fi класса.", tf:["Верно","Неверно"], q:"Вопрос", of:"из", answer:"Ваш ответ", unanswered:"Есть вопросы без ответа. Всё равно отправить?" },
+  uz: { name:"Ism va familiyangiz", start:"Boshlash", send:"Javoblarni yuborish", sure:"Javoblar yuborilsinmi? Keyin o'zgartirib bo'lmaydi.", done:"Javoblar yuborildi!", result:"To'g'ri javoblar", closed:"Test o'qituvchi tomonidan yopilgan.", err:"Doska bilan aloqa yo'q. Sinf Wi-Fi tarmog'iga ulanganingizni tekshiring.", tf:["To'g'ri","Noto'g'ri"], q:"Savol", of:"/", answer:"Javobingiz", unanswered:"Javobsiz savollar bor. Baribir yuborilsinmi?" },
+  en: { name:"Your full name", start:"Start", send:"Submit answers", sure:"Submit your answers? You can't change them later.", done:"Answers submitted!", result:"Correct answers", closed:"The teacher has closed this test.", err:"No connection to the board. Make sure you are on the classroom Wi-Fi.", tf:["True","False"], q:"Question", of:"of", answer:"Your answer", unanswered:"Some questions are unanswered. Submit anyway?" }
+};
+var L = T.ru, quiz = null, myId = null;
+var app = document.getElementById('app');
+
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function shuffle(a){ for (var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function api(path, body){
+  return fetch(path, body ? { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) } : {})
+    .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); });
+}
+function fail(){ app.innerHTML = '<div class="card err">'+esc(L.err)+'</div>'; }
+
+function showJoin(){
+  var saved = ''; try { saved = localStorage.getItem('mkt-name') || ''; } catch(e){}
+  app.innerHTML = '<div class="card"><div class="q">'+esc(L.name)+'</div><input type="text" id="name" autocomplete="name" value="'+esc(saved)+'"><div style="height:14px"></div><button id="go">'+esc(L.start)+'</button><div id="msg"></div></div>';
+  document.getElementById('go').onclick = function(){
+    var n = document.getElementById('name').value.trim();
+    if (!n) return;
+    try { localStorage.setItem('mkt-name', n); } catch(e){}
+    this.disabled = true;
+    api('/api/join', { name:n }).then(function(r){
+      if (r.closed) { app.innerHTML = '<div class="card center">'+esc(L.closed)+'</div>'; return; }
+      myId = r.id; showQuiz();
+    }).catch(fail);
+  };
+}
+
+function showQuiz(){
+  var qs = quiz.questions.slice();
+  if (quiz.shuffle) shuffle(qs);
+  var html = '';
+  qs.forEach(function(q, n){
+    html += '<div class="card" data-i="'+q.index+'" data-t="'+q.type+'"><div class="num">'+esc(L.q)+' '+(n+1)+' '+esc(L.of)+' '+qs.length+'</div><div class="q">'+esc(q.text)+'</div>';
+    if (q.type === 'Short') {
+      html += '<input type="text" placeholder="'+esc(L.answer)+'">';
+    } else {
+      var opts = q.type === 'TrueFalse' ? L.tf : q.options;
+      var idx = opts.map(function(_, k){ return k; });
+      if (quiz.shuffle && q.type !== 'TrueFalse') shuffle(idx);
+      var kind = q.type === 'Multiple' ? 'checkbox' : 'radio';
+      idx.forEach(function(k){
+        html += '<label class="opt"><input type="'+kind+'" name="q'+q.index+'" value="'+k+'"><span>'+esc(opts[k])+'</span></label>';
+      });
+    }
+    html += '</div>';
+  });
+  html += '<button id="send">'+esc(L.send)+'</button>';
+  app.innerHTML = html;
+  document.getElementById('send').onclick = function(){
+    var answers = {}, missing = 0;
+    document.querySelectorAll('.card[data-i]').forEach(function(c){
+      var i = c.getAttribute('data-i'), t = c.getAttribute('data-t');
+      if (t === 'Short') {
+        var v = c.querySelector('input').value.trim();
+        answers[i] = { choices:[], text:v };
+        if (!v) missing++;
+      } else {
+        var ch = [];
+        c.querySelectorAll('input:checked').forEach(function(x){ ch.push(parseInt(x.value, 10)); });
+        answers[i] = { choices:ch, text:'' };
+        if (!ch.length) missing++;
+      }
+    });
+    if (missing && !confirm(L.unanswered)) return;
+    if (!missing && !confirm(L.sure)) return;
+    this.disabled = true;
+    api('/api/submit', { id:myId, answers:answers }).then(function(r){
+      if (r.closed) { app.innerHTML = '<div class="card center">'+esc(L.closed)+'</div>'; return; }
+      var s = '<div class="card center"><div class="q">'+esc(L.done)+'</div>';
+      if (r.show) s += '<div class="num">'+esc(L.result)+'</div><div class="big">'+r.score+' / '+r.total+'</div>';
+      app.innerHTML = s + '</div>';
+      window.scrollTo(0, 0);
+    }).catch(function(){ document.getElementById('send').disabled = false; fail(); });
+  };
+}
+
+api('/api/quiz').then(function(q){
+  quiz = q; L = T[q.lang] || T.ru;
+  document.getElementById('title').textContent = q.title || 'Maktabtuch';
+  document.title = q.title || 'Maktabtuch';
+  if (!q.open) { app.innerHTML = '<div class="card center">'+esc(L.closed)+'</div>'; return; }
+  showJoin();
+}).catch(fail);
+</script>
+</body>
+</html>
