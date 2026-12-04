@@ -84,6 +84,7 @@ namespace Maktabtuch
             Ink.PreviewStylusUp += (_, _) => EndGesture();
             Ink.PreviewTouchUp += (_, _) => EndGesture();
             Ink.SelectionChanged += (_, _) => UpdateButtons();
+            Ink.StrokeCollected += (_, e) => SnapStrokeToTools(e.Stroke);
             Ink.SelectionMoved += (_, _) => MarkDirty();
             Ink.SelectionResized += (_, _) => MarkDirty();
 
@@ -966,7 +967,7 @@ namespace Maktabtuch
 
         private void ClearPage()
         {
-            if (Ink.Strokes.Count == 0 && Ink.Children.Count == 0) return;
+            if (Ink.Strokes.Count == 0 && Ink.Children.Count == 0 && ModelsLayer.Children.Count == 0) return;
             if (!Dialog.Confirm(this, Loc.T("askClear"))) return;
             CommitTextEditing();
             FlushBatch();
@@ -976,6 +977,11 @@ namespace Maktabtuch
             {
                 Ink.Children.Remove(el);
                 _batch.Actions.Add(new ElementAction(Ink.Children, el, false));
+            }
+            foreach (var m in ModelsLayer.Children.Cast<UIElement>().ToList())
+            {
+                ModelsLayer.Children.Remove(m);
+                _batch.Actions.Add(new ElementAction(ModelsLayer.Children, m, false));
             }
             FlushBatch();
         }
@@ -998,6 +1004,9 @@ namespace Maktabtuch
             page.Elements.Clear();
             page.Elements.AddRange(Ink.Children.Cast<UIElement>());
             Ink.Children.Clear();
+            page.Models.Clear();
+            page.Models.AddRange(ModelsLayer.Children.Cast<UIElement>());
+            ModelsLayer.Children.Clear();
         }
 
         private void LoadPage(int index)
@@ -1007,6 +1016,7 @@ namespace Maktabtuch
             Ink.Strokes = page.Strokes;
             page.Strokes.StrokesChanged += Strokes_Changed;
             foreach (var el in page.Elements) Ink.Children.Add(el);
+            foreach (var m in page.Models) ModelsLayer.Children.Add(m);
             BoardBg.Background = BackgroundBrush(page.Background);
             Axes.Visibility = page.Background == BoardBackground.Coord ? Visibility.Visible : Visibility.Collapsed;
             RenderPageImage(page);
@@ -1095,7 +1105,7 @@ namespace Maktabtuch
         {
             try
             {
-                var pages = BoardFile.Load(path, MakeTextBox, MakeImage);
+                var pages = BoardFile.Load(path, MakeTextBox, MakeImage, MakeModelItem);
                 ResetDocument(pages, path);
             }
             catch (Exception ex)
@@ -1127,6 +1137,8 @@ namespace Maktabtuch
                 var page = _pages[_current];
                 page.Elements.Clear();
                 page.Elements.AddRange(Ink.Children.Cast<UIElement>());
+                page.Models.Clear();
+                page.Models.AddRange(ModelsLayer.Children.Cast<UIElement>());
                 BoardFile.Save(path, _pages);
                 _filePath = path;
                 _dirty = false;

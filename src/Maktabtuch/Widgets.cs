@@ -52,90 +52,177 @@ namespace Maktabtuch
         }
     }
 
+    /// <summary>Края инструмента, к которым притягивается линия ручки (в координатах тела инструмента).</summary>
+    public class SnapShape
+    {
+        public List<(Point A, Point B)> Lines { get; } = new();
+        public Point? ArcCenter { get; set; }
+        public double ArcRadius { get; set; }
+    }
+
     /// <summary>
-    /// Плавающий инструмент на доске: двигается пальцем или мышью, поворачивается двумя пальцами
-    /// или за круглую ручку, закрывается крестиком.
+    /// Плавающий инструмент на доске. Линейка и транспортир не сдвигаются, когда рядом рисуют:
+    /// двигаются за ручку со стрелками или двумя пальцами, поворачиваются за круглую ручку или двумя пальцами,
+    /// масштаб меняется кнопками −/+, двумя пальцами или колёсиком.
     /// </summary>
     public class FloatingWidget : Grid
     {
         private readonly TranslateTransform _move = new();
         private readonly RotateTransform _rotate = new();
+        private readonly ScaleTransform _scale = new();
+        private readonly bool _fixedBody;
         private Point? _dragStart;
         private bool _rotating;
+        private TouchDevice? _moveTouch, _rotateTouch;
+        private Point _moveTouchLast;
+
+        public FrameworkElement Body { get; }
+        public SnapShape? Snap => Body.Tag as SnapShape;
 
         public FloatingWidget(FrameworkElement body, bool rotatable, Action onClose)
         {
+            Body = body;
+            _fixedBody = rotatable;
             var tg = new TransformGroup();
+            tg.Children.Add(_scale);
             tg.Children.Add(_rotate);
             tg.Children.Add(_move);
             RenderTransform = tg;
             Children.Add(body);
-            // Касание двигает и поворачивает линейку/транспортир. У панелей с кнопками жесты выключены,
+            // У линейки и транспортира включены жесты двумя пальцами. У панелей с кнопками жесты выключены,
             // иначе кнопки не нажимаются пальцем; их двигаем обычным перетаскиванием.
             IsManipulationEnabled = rotatable;
             Stylus.SetIsPressAndHoldEnabled(this, false);
 
-            var close = new Button
-            {
-                Style = (Style)Application.Current.FindResource("ToolButton"),
-                MinWidth = 40, Width = 40, Height = 40, Margin = new Thickness(0, 4, 4, 0),
-                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
-                Background = new SolidColorBrush(Color.FromArgb(0xCC, 0x20, 0x24, 0x2B)),
-                Content = new TextBlock { Text = "", FontFamily = (FontFamily)Application.Current.FindResource("IconFont"), FontSize = 16, Foreground = Brushes.White }
-            };
-            close.Click += (_, _) => onClose();
-            close.TouchUp += (_, e) => { onClose(); e.Handled = true; };
-            Children.Add(close);
+            var top = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 4, 4, 0) };
+            top.Children.Add(SmallButton("", () => ScaleBy(1 / 1.15)));
+            top.Children.Add(SmallButton("", () => ScaleBy(1.15)));
+            top.Children.Add(SmallButton("", onClose));
+            Children.Add(top);
 
             if (rotatable)
             {
-                var handle = new Ellipse
+                // Ручка перемещения (слева снизу)
+                var mover = Handle("", HorizontalAlignment.Left, Cursors.SizeAll);
+                mover.MouseLeftButtonDown += (_, e) => { if (e.StylusDevice != null) return; _dragStart = e.GetPosition(Parent as UIElement); mover.CaptureMouse(); e.Handled = true; };
+                mover.MouseMove += (_, e) =>
                 {
-                    Width = 36, Height = 36, Fill = new SolidColorBrush(Color.FromArgb(0xDD, 0x16, 0x65, 0xC0)),
-                    Stroke = Brushes.White, StrokeThickness = 2, Cursor = Cursors.Hand,
-                    HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 6, 6)
+                    if (_dragStart == null || e.StylusDevice != null) return;
+                    var p = e.GetPosition(Parent as UIElement);
+                    _move.X += p.X - _dragStart.Value.X;
+                    _move.Y += p.Y - _dragStart.Value.Y;
+                    _dragStart = p;
                 };
-                handle.MouseLeftButtonDown += (_, e) => { _rotating = true; handle.CaptureMouse(); e.Handled = true; };
-                handle.MouseMove += (_, e) =>
+                mover.MouseLeftButtonUp += (_, _) => { _dragStart = null; mover.ReleaseMouseCapture(); };
+                mover.TouchDown += (_, e) => { _moveTouch = e.TouchDevice; _moveTouchLast = e.GetTouchPoint(Parent as UIElement).Position; mover.CaptureTouch(e.TouchDevice); e.Handled = true; };
+                mover.TouchMove += (_, e) =>
                 {
-                    if (!_rotating || Parent is not UIElement layer) return;
-                    var center = TranslatePoint(new Point(ActualWidth / 2, ActualHeight / 2), layer);
-                    var p = e.GetPosition(layer);
-                    var corner = new Vector(ActualWidth / 2 - 24, ActualHeight / 2 - 24);
-                    double baseAngle = Math.Atan2(corner.Y, corner.X) * 180 / Math.PI;
-                    _rotate.Angle = Math.Atan2(p.Y - center.Y, p.X - center.X) * 180 / Math.PI - baseAngle;
+                    if (e.TouchDevice != _moveTouch) return;
+                    var p = e.GetTouchPoint(Parent as UIElement).Position;
+                    _move.X += p.X - _moveTouchLast.X;
+                    _move.Y += p.Y - _moveTouchLast.Y;
+                    _moveTouchLast = p;
+                    e.Handled = true;
                 };
-                handle.MouseLeftButtonUp += (_, _) => { _rotating = false; handle.ReleaseMouseCapture(); };
-                Children.Add(handle);
+                mover.TouchUp += (_, e) => { if (e.TouchDevice == _moveTouch) _moveTouch = null; mover.ReleaseTouchCapture(e.TouchDevice); e.Handled = true; };
+                mover.LostTouchCapture += (_, e) => { if (e.TouchDevice == _moveTouch) _moveTouch = null; };
+                Children.Add(mover);
+
+                // Ручка поворота (справа снизу)
+                var rotator = Handle("", HorizontalAlignment.Right, Cursors.Hand);
+                rotator.MouseLeftButtonDown += (_, e) => { if (e.StylusDevice != null) return; _rotating = true; rotator.CaptureMouse(); e.Handled = true; };
+                rotator.MouseMove += (_, e) => { if (_rotating && e.StylusDevice == null && Parent is UIElement layer) RotateTo(e.GetPosition(layer)); };
+                rotator.MouseLeftButtonUp += (_, _) => { _rotating = false; rotator.ReleaseMouseCapture(); };
+                rotator.TouchDown += (_, e) => { _rotateTouch = e.TouchDevice; rotator.CaptureTouch(e.TouchDevice); e.Handled = true; };
+                rotator.TouchMove += (_, e) => { if (e.TouchDevice == _rotateTouch && Parent is UIElement layer) RotateTo(e.GetTouchPoint(layer).Position); e.Handled = true; };
+                rotator.TouchUp += (_, e) => { if (e.TouchDevice == _rotateTouch) _rotateTouch = null; rotator.ReleaseTouchCapture(e.TouchDevice); e.Handled = true; };
+                rotator.LostTouchCapture += (_, e) => { if (e.TouchDevice == _rotateTouch) _rotateTouch = null; };
+                Children.Add(rotator);
             }
 
-            Loaded += (_, _) => { _rotate.CenterX = ActualWidth / 2; _rotate.CenterY = ActualHeight / 2; };
+            Loaded += (_, _) =>
+            {
+                _rotate.CenterX = _scale.CenterX = ActualWidth / 2;
+                _rotate.CenterY = _scale.CenterY = ActualHeight / 2;
+            };
 
+            // Панели с кнопками (секундомер и т.п.) двигаются перетаскиванием за любое место.
+            // Линейку и транспортир за тело не тащим: иначе они ползут, когда рядом рисуют ручкой.
             MouseLeftButtonDown += (_, e) =>
             {
-                if ((IsManipulationEnabled && e.StylusDevice != null) || e.Handled) return;
+                if (_fixedBody || e.Handled) return;
                 _dragStart = e.GetPosition(Parent as UIElement);
                 CaptureMouse();
             };
             MouseMove += (_, e) =>
             {
-                if (_dragStart == null || (IsManipulationEnabled && e.StylusDevice != null)) return;
+                if (_fixedBody || _dragStart == null) return;
                 var p = e.GetPosition(Parent as UIElement);
                 _move.X += p.X - _dragStart.Value.X;
                 _move.Y += p.Y - _dragStart.Value.Y;
                 _dragStart = p;
             };
-            MouseLeftButtonUp += (_, _) => { _dragStart = null; ReleaseMouseCapture(); };
+            MouseLeftButtonUp += (_, _) => { if (_fixedBody) return; _dragStart = null; ReleaseMouseCapture(); };
+            MouseWheel += (_, e) => { ScaleBy(e.Delta > 0 ? 1.08 : 1 / 1.08); e.Handled = true; };
 
-            ManipulationStarting += (_, e) => { e.ManipulationContainer = Parent as IInputElement; e.Mode = rotatable ? ManipulationModes.Translate | ManipulationModes.Rotate : ManipulationModes.Translate; e.Handled = true; };
+            ManipulationStarting += (_, e) => { e.ManipulationContainer = Parent as IInputElement; e.Mode = ManipulationModes.All; e.Handled = true; };
             ManipulationDelta += (_, e) =>
             {
+                e.Handled = true;
+                // Один палец на теле инструмента ничего не двигает. Двигаем, вращаем и масштабируем только двумя пальцами.
+                if (e.Manipulators.Count() < 2) return;
                 _move.X += e.DeltaManipulation.Translation.X;
                 _move.Y += e.DeltaManipulation.Translation.Y;
-                if (rotatable) _rotate.Angle += e.DeltaManipulation.Rotation;
-                e.Handled = true;
+                _rotate.Angle += e.DeltaManipulation.Rotation;
+                double s = (e.DeltaManipulation.Scale.X + e.DeltaManipulation.Scale.Y) / 2;
+                if (s > 0.01) ScaleBy(s);
             };
         }
+
+        /// <summary>Текущий масштаб инструмента.</summary>
+        public double ScaleFactor => _scale.ScaleX;
+
+        private void ScaleBy(double k)
+        {
+            double s = Math.Max(0.4, Math.Min(3, _scale.ScaleX * k));
+            _scale.ScaleX = _scale.ScaleY = s;
+        }
+
+        private void RotateTo(Point p)
+        {
+            if (Parent is not UIElement layer) return;
+            var center = TranslatePoint(new Point(ActualWidth / 2, ActualHeight / 2), layer);
+            var corner = new Vector(ActualWidth / 2 - 26, ActualHeight / 2 - 26);
+            double baseAngle = Math.Atan2(corner.Y, corner.X) * 180 / Math.PI;
+            double a = Math.Atan2(p.Y - center.Y, p.X - center.X) * 180 / Math.PI - baseAngle;
+            // Притягиваем к круглым углам: 0, 15, 30, 45, 90…
+            double round = Math.Round(a / 15) * 15;
+            if (Math.Abs(a - round) < 2.5) a = round;
+            _rotate.Angle = a;
+        }
+
+        private static Button SmallButton(string glyph, Action act)
+        {
+            var b = new Button
+            {
+                Style = (Style)Application.Current.FindResource("ToolButton"),
+                MinWidth = 40, Width = 40, Height = 40, Margin = new Thickness(3, 0, 0, 0),
+                Background = new SolidColorBrush(Color.FromArgb(0xCC, 0x20, 0x24, 0x2B)),
+                Content = new TextBlock { Text = glyph, FontFamily = (FontFamily)Application.Current.FindResource("IconFont"), FontSize = 16, Foreground = Brushes.White }
+            };
+            b.Click += (_, _) => act();
+            b.TouchUp += (_, e) => { act(); e.Handled = true; };
+            return b;
+        }
+
+        private static Border Handle(string glyph, HorizontalAlignment h, Cursor cursor) => new()
+        {
+            Width = 40, Height = 40, CornerRadius = new CornerRadius(20),
+            Background = new SolidColorBrush(Color.FromArgb(0xDD, 0x16, 0x65, 0xC0)),
+            BorderBrush = Brushes.White, BorderThickness = new Thickness(2), Cursor = cursor,
+            HorizontalAlignment = h, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(6),
+            Child = new TextBlock { Text = glyph, FontFamily = (FontFamily)Application.Current.FindResource("IconFont"), FontSize = 16, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+        };
 
         public void PlaceAt(double x, double y)
         {
@@ -172,8 +259,12 @@ namespace Maktabtuch
                 }
             }
             var unit = Num("cm", 13);
-            Canvas.SetLeft(unit, 26); Canvas.SetTop(unit, 60);
+            Canvas.SetLeft(unit, 64); Canvas.SetTop(unit, 60);
             c.Children.Add(unit);
+            var snap = new SnapShape();
+            snap.Lines.Add((new Point(0, 0), new Point(w, 0)));
+            snap.Lines.Add((new Point(0, h), new Point(w, h)));
+            c.Tag = snap;
             return c;
         }
 
@@ -220,6 +311,9 @@ namespace Maktabtuch
             var dot = new Ellipse { Width = 8, Height = 8, Fill = Ink };
             Canvas.SetLeft(dot, center.X - 4); Canvas.SetTop(dot, center.Y - 4);
             c.Children.Add(dot);
+            var snap = new SnapShape { ArcCenter = center, ArcRadius = r };
+            snap.Lines.Add((new Point(center.X - r, center.Y), new Point(center.X + r, center.Y)));
+            c.Tag = snap;
             return c;
         }
 

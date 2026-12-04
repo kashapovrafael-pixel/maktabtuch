@@ -30,12 +30,49 @@ namespace Maktabtuch
             new QuizWindow { Owner = this }.ShowDialog();
         }
 
+        /// <summary>Открыт файл .mkttest (с флешки): добавляем тест и показываем окно тестов.</summary>
+        public void OpenTestFile(string path)
+        {
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                var w = new QuizWindow { Owner = this };
+                w.Loaded += (_, _) => w.ImportFile(path);
+                w.ShowDialog();
+            }), DispatcherPriority.ApplicationIdle);
+        }
+
         private void Show3D()
         {
             CommitTextEditing();
             var w = new Model3DWindow { Owner = this };
             w.ShowDialog();
             if (w.Snapshot != null) InsertImageBytes(w.Snapshot);
+            if (w.Result != null)
+            {
+                var m = w.Result;
+                m.X = Math.Max(10, (BoardHost.ActualWidth - m.W) / 2);
+                m.Y = Math.Max(10, (BoardHost.ActualHeight - m.H) / 2);
+                if (MakeModelItem(m) is UIElement item)
+                {
+                    ModelsLayer.Children.Add(item);
+                    PushUndo(new ElementAction(ModelsLayer.Children, item, true));
+                }
+            }
+        }
+
+        /// <summary>Создаёт живую 3D-модель для страницы и подключает удаление и отметку изменений.</summary>
+        public UIElement? MakeModelItem(MktModel m)
+        {
+            var item = Model3DItem.FromMkt(m);
+            if (item == null) return null;
+            item.DeleteRequested += it =>
+            {
+                if (!ModelsLayer.Children.Contains(it)) return;
+                ModelsLayer.Children.Remove(it);
+                PushUndo(new ElementAction(ModelsLayer.Children, it, false));
+            };
+            item.Changed += MarkDirty;
+            return item;
         }
 
         // =====================================================================
@@ -56,6 +93,91 @@ namespace Maktabtuch
             double y = Math.Max(10, (BoardHost.ActualHeight - w.DesiredSize.Height) / 2);
             w.PlaceAt(x + ToolsLayer.Children.Count * 20, y + ToolsLayer.Children.Count * 20);
             if (ToolsLayer.Children.Count == 1) ShowToast(Loc.T("toolsHint"));
+        }
+
+        // =====================================================================
+        //  Черчение по линейке и транспортиру: линия ручки притягивается к краю
+        // =====================================================================
+
+        private void SnapStrokeToTools(System.Windows.Ink.Stroke s)
+        {
+            var pts = s.StylusPoints.Select(p => (Point)p).ToList();
+            if (pts.Count < 2) return;
+            foreach (var w in ToolsLayer.Children.OfType<FloatingWidget>())
+            {
+                var snap = w.Snap;
+                if (snap == null) continue;
+                GeneralTransform t;
+                try { t = w.Body.TransformToVisual(Ink); } catch { continue; }
+                double tol = 30;
+                foreach (var (a0, b0) in snap.Lines)
+                {
+                    var line = SnapLine(pts, t.Transform(a0), t.Transform(b0), tol);
+                    if (line != null) { s.StylusPoints = new StylusPointCollection(line); return; }
+                }
+                if (snap.ArcCenter is Point c0)
+                {
+                    var c = t.Transform(c0);
+                    double r = (t.Transform(new Point(c0.X + snap.ArcRadius, c0.Y)) - c).Length;
+                    var arc = SnapArc(pts, c, r, tol);
+                    if (arc != null) { s.StylusPoints = new StylusPointCollection(arc); return; }
+                }
+            }
+        }
+
+        private static List<Point>? SnapLine(List<Point> pts, Point a, Point b, double tol)
+        {
+            var d = b - a;
+            double len = d.Length;
+            if (len < 1) return null;
+            d /= len;
+            double tMin = double.MaxValue, tMax = double.MinValue;
+            foreach (var p in pts)
+            {
+                var v = p - a;
+                double along = v.X * d.X + v.Y * d.Y;
+                double perp = Math.Abs(v.X * d.Y - v.Y * d.X);
+                if (perp > tol || along < -tol || along > len + tol) return null;
+                tMin = Math.Min(tMin, along);
+                tMax = Math.Max(tMax, along);
+            }
+            if (tMax - tMin < 12) return null;
+            tMin = Math.Max(0, tMin); tMax = Math.Min(len, tMax);
+            // Начало и конец берём в порядке рисования
+            var first = pts[0] - a;
+            bool forward = first.X * d.X + first.Y * d.Y <= (tMin + tMax) / 2;
+            var p1 = a + d * (forward ? tMin : tMax);
+            var p2 = a + d * (forward ? tMax : tMin);
+            return new List<Point> { p1, p2 };
+        }
+
+        private static List<Point>? SnapArc(List<Point> pts, Point c, double r, double tol)
+        {
+            double prev = 0, total = 0, start = 0, min = 0, max = 0;
+            for (int i = 0; i < pts.Count; i++)
+            {
+                var v = pts[i] - c;
+                if (Math.Abs(v.Length - r) > tol) return null;
+                double a = Math.Atan2(v.Y, v.X);
+                if (i == 0) { start = prev = a; continue; }
+                double da = a - prev;
+                if (da > Math.PI) da -= 2 * Math.PI;
+                if (da < -Math.PI) da += 2 * Math.PI;
+                total += da;
+                prev = a;
+                min = Math.Min(min, total);
+                max = Math.Max(max, total);
+            }
+            if ((max - min) * r < 12) return null;
+            double from = start, to = start + total;
+            int n = Math.Max(8, (int)(Math.Abs(to - from) * r / 4));
+            var res = new List<Point>(n + 1);
+            for (int i = 0; i <= n; i++)
+            {
+                double a = from + (to - from) * i / n;
+                res.Add(new Point(c.X + r * Math.Cos(a), c.Y + r * Math.Sin(a)));
+            }
+            return res;
         }
 
         // =====================================================================
@@ -279,6 +401,8 @@ namespace Maktabtuch
                     var page = _pages[_current];
                     page.Elements.Clear();
                     page.Elements.AddRange(Ink.Children.Cast<UIElement>());
+                    page.Models.Clear();
+                    page.Models.AddRange(ModelsLayer.Children.Cast<UIElement>());
                     Autosave.Save(_pages, _filePath);
                 }
                 catch { /* автосохранение не должно мешать уроку */ }
@@ -291,7 +415,7 @@ namespace Maktabtuch
         {
             try
             {
-                var pages = BoardFile.Load(Autosave.FilePath, MakeTextBox, MakeImage);
+                var pages = BoardFile.Load(Autosave.FilePath, MakeTextBox, MakeImage, MakeModelItem);
                 var original = Autosave.OriginalPath();
                 ResetDocument(pages, original != null && File.Exists(original) ? original : null);
                 _dirty = true;

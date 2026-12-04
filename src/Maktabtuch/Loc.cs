@@ -46,6 +46,11 @@ namespace Maktabtuch
             ["sizeS"] = ("Мелкие", "Kichik", "Small"),
             ["sizeM"] = ("Средние", "O'rta", "Medium"),
             ["sizeL"] = ("Крупные", "Katta", "Large"),
+            ["insertPicture"] = ("Вставить картинкой", "Rasm sifatida qo'yish", "Insert as picture"),
+            ["saveTestFile"] = ("Сохранить в файл", "Faylga saqlash", "Save to file"),
+            ["openTestFile"] = ("Открыть тест из файла", "Testni fayldan ochish", "Open test from file"),
+            ["testFilter"] = ("Тесты Maktabtuch (*.mkttest)|*.mkttest", "Maktabtuch testlari (*.mkttest)|*.mkttest", "Maktabtuch tests (*.mkttest)|*.mkttest"),
+            ["testImported"] = ("Тест добавлен", "Test qo'shildi", "Test added"),
             ["menu"] = ("Меню", "Menyu", "Menu"),
             ["select"] = ("Выбор", "Tanlash", "Select"),
             ["pen"] = ("Ручка", "Ruchka", "Pen"),
@@ -218,7 +223,7 @@ namespace Maktabtuch
             ["exportPdf"] = ("Сохранить урок в PDF", "Darsni PDF ga saqlash", "Save lesson as PDF"),
             ["recovered"] = ("Восстановлен несохранённый урок", "Saqlanmagan dars tiklandi", "Unsaved lesson recovered"),
             ["duplicate"] = ("Копия", "Nusxa", "Duplicate"),
-            ["toolsHint"] = ("Перетаскивайте инструмент пальцем, поворачивайте за круглую ручку", "Asbobni barmoq bilan suring, dumaloq tutqich orqali aylantiring", "Drag the tool with a finger, rotate it by the round handle"),
+            ["toolsHint"] = ("Двигайте за ручку со стрелками или двумя пальцами, поворачивайте за круглую ручку. Ведите ручкой вдоль края — линия будет ровной", "Strelkali tutqich yoki ikki barmoq bilan suring, dumaloq tutqich bilan aylantiring. Chekka bo'ylab chizing — chiziq tekis bo'ladi", "Move by the arrows handle or with two fingers, rotate by the round handle. Draw along the edge for a straight line"),
         };
 
         public static string T(string key)

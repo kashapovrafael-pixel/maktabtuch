@@ -49,6 +49,10 @@ namespace Maktabtuch.Quiz
             add.Margin = new Thickness(0, 0, 0, 10);
             DockPanel.SetDock(add, Dock.Top);
             left.Children.Add(add);
+            var open = Btn("\uE8E5", Loc.T("openTestFile"), OpenTestFile);
+            open.Margin = new Thickness(0, 10, 0, 0);
+            DockPanel.SetDock(open, Dock.Bottom);
+            left.Children.Add(open);
             left.Children.Add(new ScrollViewer { Content = _listPanel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, PanningMode = PanningMode.VerticalOnly });
             DockPanel.SetDock(left, Dock.Left);
             root.Children.Add(left);
@@ -147,6 +151,44 @@ namespace Maktabtuch.Quiz
             RenderEditor();
         }
 
+        private void SaveTestFile()
+        {
+            if (_current == null) return;
+            SaveCurrent();
+            var safe = string.Concat((string.IsNullOrWhiteSpace(_current.Title) ? Loc.T("untitledTest") : _current.Title)
+                .Select(c => System.IO.Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+            var dlg = new Microsoft.Win32.SaveFileDialog { Filter = Loc.T("testFilter"), FileName = safe + ".mkttest" };
+            if (dlg.ShowDialog(this) != true) return;
+            try { QuizStore.Export(_current, dlg.FileName); Dialog.Info(this, Loc.T("saved")); }
+            catch (Exception ex) { Dialog.Info(this, Loc.T("saveError") + "\n" + ex.Message); }
+        }
+
+        private void OpenTestFile()
+        {
+            var dlg = new Microsoft.Win32.OpenFileDialog { Filter = Loc.T("testFilter") };
+            if (dlg.ShowDialog(this) != true) return;
+            ImportFile(dlg.FileName);
+        }
+
+        /// <summary>Добавляет тест из файла и сразу открывает его.</summary>
+        public void ImportFile(string path)
+        {
+            SaveCurrent();
+            try
+            {
+                var q = QuizStore.Import(path);
+                _quizzes.RemoveAll(x => x.Id == q.Id);
+                _quizzes.Add(q);
+                RenderList();
+                Select(q);
+                Dialog.Info(this, Loc.T("testImported") + ": " + q.Title);
+            }
+            catch (Exception ex)
+            {
+                Dialog.Info(this, Loc.T("openError") + "\n" + ex.Message);
+            }
+        }
+
         private void RenderEditor()
         {
             _editor.Children.Clear();
@@ -155,6 +197,7 @@ namespace Maktabtuch.Quiz
 
             var actions = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };
             actions.Children.Add(Btn("", Loc.T("startTest"), StartTest, primary: true));
+            actions.Children.Add(Btn("\uE74E", Loc.T("saveTestFile"), SaveTestFile));
             actions.Children.Add(Btn("", Loc.T("deleteTest"), () =>
             {
                 if (!Dialog.Confirm(this, Loc.T("deleteTest") + "?")) return;

@@ -23,6 +23,8 @@ namespace Maktabtuch
     {
         public StrokeCollection Strokes { get; set; } = new StrokeCollection();
         public List<UIElement> Elements { get; } = new List<UIElement>();
+        /// <summary>Живые 3D-модели страницы.</summary>
+        public List<UIElement> Models { get; } = new List<UIElement>();
         public BoardBackground Background { get; set; } = BoardBackground.White;
         /// <summary>Если страница взята из PDF — путь к файлу и номер страницы (с 0).</summary>
         public string? PdfPath { get; set; }
@@ -99,6 +101,7 @@ namespace Maktabtuch
         public string Ink { get; set; } = "";
         public List<MktText> Texts { get; set; } = new List<MktText>();
         public List<MktImage> Images { get; set; } = new List<MktImage>();
+        public List<Maktabtuch.ThreeD.MktModel> Models { get; set; } = new();
         public string? Pdf { get; set; }
         public int PdfPage { get; set; }
     }
@@ -163,6 +166,7 @@ namespace Maktabtuch
                         Data = Convert.ToBase64String(bytes)
                     });
                 }
+                foreach (var m in p.Models.OfType<Maktabtuch.ThreeD.Model3DItem>()) mp.Models.Add(m.ToMkt());
                 file.Pages.Add(mp);
             }
             var tmp = path + ".tmp";
@@ -170,7 +174,7 @@ namespace Maktabtuch
             File.Move(tmp, path, true);
         }
 
-        public static List<BoardPage> Load(string path, Func<MktText, TextBox> makeText, Func<MktImage, Image?> makeImage)
+        public static List<BoardPage> Load(string path, Func<MktText, TextBox> makeText, Func<MktImage, Image?> makeImage, Func<Maktabtuch.ThreeD.MktModel, UIElement?> makeModel)
         {
             var file = JsonSerializer.Deserialize<MktFile>(File.ReadAllText(path), Json)
                        ?? throw new InvalidDataException("empty file");
@@ -190,6 +194,8 @@ namespace Maktabtuch
                 foreach (var im in mp.Images)
                     if (makeImage(im) is Image image) page.Elements.Add(image);
                 foreach (var t in mp.Texts) page.Elements.Add(makeText(t));
+                foreach (var m in mp.Models ?? new())
+                    if (makeModel(m) is UIElement model) page.Models.Add(model);
                 pages.Add(page);
             }
             if (pages.Count == 0) pages.Add(new BoardPage());

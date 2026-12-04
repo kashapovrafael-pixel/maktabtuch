@@ -15,7 +15,9 @@ namespace Maktabtuch
             Loc.Lang = Settings.Current.Lang;
             var win = new MainWindow();
             win.Show();
-            if (e.Args.Length > 0 && File.Exists(e.Args[0])) win.OpenFile(e.Args[0]);
+            if (e.Args.Length > 0 && File.Exists(e.Args[0]) && e.Args[0].EndsWith(".mkttest", StringComparison.OrdinalIgnoreCase))
+                win.OpenTestFile(e.Args[0]);
+            else if (e.Args.Length > 0 && File.Exists(e.Args[0])) win.OpenFile(e.Args[0]);
             else if (Autosave.Exists) win.RecoverAutosave();
         }
 

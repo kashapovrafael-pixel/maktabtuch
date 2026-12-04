@@ -20,6 +20,11 @@ namespace Maktabtuch.ThreeD
         /// <summary>PNG снимка, если учитель нажал «Вставить на доску».</summary>
         public byte[]? Snapshot { get; private set; }
 
+        /// <summary>Живая модель для доски, если учитель нажал «Вставить на доску».</summary>
+        public MktModel? Result { get; private set; }
+
+        private byte[]? _glb;
+
         private readonly Viewport3D _view = new() { ClipToBounds = true };
         private readonly ModelVisual3D _holder = new();
         private readonly PerspectiveCamera _camera = new() { FieldOfView = 40 };
@@ -82,7 +87,8 @@ namespace Maktabtuch.ThreeD
 
             // Кнопки под сценой
             var actions = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
-            actions.Children.Add(Btn("", Loc.T("insertSnapshot"), InsertSnapshot, primary: true));
+            actions.Children.Add(Btn("", Loc.T("insertSnapshot"), InsertLive, primary: true));
+            actions.Children.Add(Btn("\uEB9F", Loc.T("insertPicture"), InsertSnapshot));
             _spinBtn = Btn("", Loc.T("autoRotate"), ToggleSpin);
             actions.Children.Add(_spinBtn);
             actions.Children.Add(Btn("", Loc.T("resetView"), ResetView));
@@ -154,6 +160,7 @@ namespace Maktabtuch.ThreeD
         private void Show(ModelInfo m)
         {
             _selectedKey = m.Key;
+            _glb = null;
             SetModel(m.Build(), Loc.T(m.Key));
             BuildList();
         }
@@ -218,7 +225,9 @@ namespace Maktabtuch.ThreeD
             try
             {
                 Cursor = Cursors.Wait;
-                var model = GlbLoader.Load(dlg.FileName);
+                var bytes = GlbLoader.ToGlbBytes(dlg.FileName);
+                var model = GlbLoader.LoadGlb(bytes);
+                _glb = bytes;
                 _selectedKey = null;
                 SetModel(model, Path.GetFileNameWithoutExtension(dlg.FileName));
                 BuildList();
@@ -231,6 +240,22 @@ namespace Maktabtuch.ThreeD
             {
                 Cursor = null;
             }
+        }
+
+        private void InsertLive()
+        {
+            Result = new MktModel
+            {
+                Key = _selectedKey ?? "",
+                Glb = _glb != null ? Convert.ToBase64String(_glb) : "",
+                Title = _title.Text,
+                Yaw = _yaw.Angle,
+                Pitch = _pitch.Angle,
+                Distance = _distance,
+                W = 460,
+                H = 420
+            };
+            Close();
         }
 
         private void InsertSnapshot()

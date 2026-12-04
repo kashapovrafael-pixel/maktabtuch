@@ -34,6 +34,9 @@
                           StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                 </Canvas>
 
+                <!-- Живые 3D-модели на странице -->
+                <Canvas x:Name="ModelsLayer"/>
+
                 <!-- Линейка, транспортир, секундомер и другие инструменты -->
                 <Canvas x:Name="ToolsLayer"/>
 

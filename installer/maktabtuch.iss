@@ -47,6 +47,10 @@ Root: HKA; Subkey: "Software\Classes\.mkt"; ValueType: string; ValueName: ""; Va
 Root: HKA; Subkey: "Software\Classes\Maktabtuch.Lesson"; ValueType: string; ValueName: ""; ValueData: "Maktabtuch"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\Maktabtuch.Lesson\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Maktabtuch.exe,0"
 Root: HKA; Subkey: "Software\Classes\Maktabtuch.Lesson\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Maktabtuch.exe"" ""%1"""
+Root: HKA; Subkey: "Software\Classes\.mkttest"; ValueType: string; ValueName: ""; ValueData: "Maktabtuch.Test"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\Maktabtuch.Test"; ValueType: string; ValueName: ""; ValueData: "Maktabtuch Test"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\Maktabtuch.Test\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Maktabtuch.exe,0"
+Root: HKA; Subkey: "Software\Classes\Maktabtuch.Test\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Maktabtuch.exe"" ""%1"""
 
 [Run]
 ; Разрешаем ученикам подключаться к тесту по Wi-Fi класса

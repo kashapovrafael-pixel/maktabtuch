@@ -103,6 +103,24 @@ namespace Maktabtuch.Quiz
             File.WriteAllText(Path.Combine(Dir, q.Id + ".json"), JsonSerializer.Serialize(q, Json));
         }
 
+        /// <summary>Сохраняет тест в отдельный файл .mkttest (например, на флешку).</summary>
+        public static void Export(QuizData q, string path) => File.WriteAllText(path, JsonSerializer.Serialize(q, Json));
+
+        /// <summary>Добавляет тест из файла .mkttest в список тестов этого компьютера.</summary>
+        public static QuizData Import(string path)
+        {
+            var q = JsonSerializer.Deserialize<QuizData>(File.ReadAllText(path), Json) ?? throw new InvalidDataException();
+            if (string.IsNullOrWhiteSpace(q.Id) || File.Exists(Path.Combine(Dir, q.Id + ".json")))
+            {
+                // Тест с таким номером уже есть: если он такой же, просто заменяем, иначе сохраняем копией
+                var existing = string.IsNullOrWhiteSpace(q.Id) ? null : LoadAll().FirstOrDefault(x => x.Id == q.Id);
+                if (existing == null || existing.Title != q.Title) q.Id = Guid.NewGuid().ToString("N").Substring(0, 10);
+            }
+            q.Questions ??= new();
+            Save(q);
+            return q;
+        }
+
         public static void Delete(QuizData q)
         {
             try { File.Delete(Path.Combine(Dir, q.Id + ".json")); } catch { }

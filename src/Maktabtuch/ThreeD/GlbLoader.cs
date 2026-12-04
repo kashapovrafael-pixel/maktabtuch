@@ -14,9 +14,26 @@ namespace Maktabtuch.ThreeD
     /// <summary>Загрузка моделей glTF/GLB (открытый формат) в WPF 3D.</summary>
     public static class GlbLoader
     {
-        public static Model3DGroup Load(string path)
+        public static Model3DGroup Load(string path) => Build(ModelRoot.Load(path));
+
+        public static Model3DGroup LoadGlb(byte[] glb)
         {
+            using var ms = new MemoryStream(glb);
+            return Build(ModelRoot.ReadGLB(ms));
+        }
+
+        /// <summary>Переводит .glb или .gltf (с внешними файлами) в один GLB, чтобы хранить модель внутри урока.</summary>
+        public static byte[] ToGlbBytes(string path)
+        {
+            if (path.EndsWith(".glb", StringComparison.OrdinalIgnoreCase)) return File.ReadAllBytes(path);
             var root = ModelRoot.Load(path);
+            using var ms = new MemoryStream();
+            root.WriteGLB(ms);
+            return ms.ToArray();
+        }
+
+        private static Model3DGroup Build(ModelRoot root)
+        {
             var group = new Model3DGroup();
             var scene = root.DefaultScene ?? root.LogicalScenes.FirstOrDefault();
             var nodes = scene != null ? scene.VisualChildren.SelectMany(n => Flatten(n)) : root.LogicalNodes;
