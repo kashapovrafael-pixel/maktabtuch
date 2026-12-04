@@ -91,7 +91,8 @@ namespace Maktabtuch
             Children.Add(body);
             // У линейки и транспортира включены жесты двумя пальцами. У панелей с кнопками жесты выключены,
             // иначе кнопки не нажимаются пальцем; их двигаем обычным перетаскиванием.
-            IsManipulationEnabled = rotatable;
+            // Жесты обрабатываем сами (а не через Manipulation), иначе кнопки внутри не нажимаются пальцем.
+            IsManipulationEnabled = false;
             Stylus.SetIsPressAndHoldEnabled(this, false);
 
             var top = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 4, 4, 0) };
@@ -165,18 +166,58 @@ namespace Maktabtuch
             MouseLeftButtonUp += (_, _) => { if (_fixedBody) return; _dragStart = null; ReleaseMouseCapture(); };
             MouseWheel += (_, e) => { ScaleBy(e.Delta > 0 ? 1.08 : 1 / 1.08); e.Handled = true; };
 
-            ManipulationStarting += (_, e) => { e.ManipulationContainer = Parent as IInputElement; e.Mode = ManipulationModes.All; e.Handled = true; };
-            ManipulationDelta += (_, e) =>
+            // Касания тела линейки и транспортира: один палец ничего не двигает, двумя пальцами двигаем, вращаем и масштабируем
+            if (rotatable)
             {
-                e.Handled = true;
-                // Один палец на теле инструмента ничего не двигает. Двигаем, вращаем и масштабируем только двумя пальцами.
-                if (e.Manipulators.Count() < 2) return;
-                _move.X += e.DeltaManipulation.Translation.X;
-                _move.Y += e.DeltaManipulation.Translation.Y;
-                _rotate.Angle += e.DeltaManipulation.Rotation;
-                double s = (e.DeltaManipulation.Scale.X + e.DeltaManipulation.Scale.Y) / 2;
-                if (s > 0.01) ScaleBy(s);
-            };
+                TouchDown += (_, e) =>
+                {
+                    if (IsOnControl(e.OriginalSource as DependencyObject)) return;
+                    if (Parent is not UIElement layer) return;
+                    _touches[e.TouchDevice] = e.GetTouchPoint(layer).Position;
+                    CaptureTouch(e.TouchDevice);
+                    e.Handled = true;
+                };
+                TouchMove += (_, e) =>
+                {
+                    if (!_touches.ContainsKey(e.TouchDevice) || Parent is not UIElement layer) return;
+                    var p = e.GetTouchPoint(layer).Position;
+                    if (_touches.Count >= 2)
+                    {
+                        var other = _touches.First(kv => kv.Key != e.TouchDevice).Value;
+                        var old = _touches[e.TouchDevice];
+                        // Двигаем на половину сдвига центра, поворачиваем и масштабируем вокруг второго пальца
+                        var oldV = old - other;
+                        var newV = p - other;
+                        _move.X += (p.X - old.X) / 2;
+                        _move.Y += (p.Y - old.Y) / 2;
+                        if (oldV.Length > 20 && newV.Length > 20)
+                        {
+                            _rotate.Angle += Vector.AngleBetween(oldV, newV);
+                            ScaleBy(newV.Length / oldV.Length);
+                        }
+                    }
+                    _touches[e.TouchDevice] = p;
+                    e.Handled = true;
+                };
+                TouchUp += (_, e) =>
+                {
+                    if (_touches.Remove(e.TouchDevice)) { ReleaseTouchCapture(e.TouchDevice); e.Handled = true; }
+                };
+                LostTouchCapture += (_, e) => _touches.Remove(e.TouchDevice);
+            }
+        }
+
+        private readonly Dictionary<TouchDevice, Point> _touches = new();
+
+        /// <summary>Касание пришлось на кнопку или ручку — его обрабатывают они сами.</summary>
+        private bool IsOnControl(DependencyObject? d)
+        {
+            while (d != null && d != this)
+            {
+                if (d is System.Windows.Controls.Primitives.ButtonBase || (d is FrameworkElement fe && fe.Tag as string == "handle")) return true;
+                d = d is Visual || d is System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+            }
+            return false;
         }
 
         /// <summary>Текущий масштаб инструмента.</summary>
@@ -211,7 +252,6 @@ namespace Maktabtuch
                 Content = new TextBlock { Text = glyph, FontFamily = (FontFamily)Application.Current.FindResource("IconFont"), FontSize = 16, Foreground = Brushes.White }
             };
             b.Click += (_, _) => act();
-            b.TouchUp += (_, e) => { act(); e.Handled = true; };
             return b;
         }
 
@@ -220,7 +260,7 @@ namespace Maktabtuch
             Width = 40, Height = 40, CornerRadius = new CornerRadius(20),
             Background = new SolidColorBrush(Color.FromArgb(0xDD, 0x16, 0x65, 0xC0)),
             BorderBrush = Brushes.White, BorderThickness = new Thickness(2), Cursor = cursor,
-            HorizontalAlignment = h, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(6),
+            HorizontalAlignment = h, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(6), Tag = "handle",
             Child = new TextBlock { Text = glyph, FontFamily = (FontFamily)Application.Current.FindResource("IconFont"), FontSize = 16, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
         };
 

@@ -30,6 +30,54 @@ namespace Maktabtuch
             new QuizWindow { Owner = this }.ShowDialog();
         }
 
+        /// <summary>Снимки окна для проверки на сборочном сервере (--screenshot папка): доска с линейкой и моделью, меню, обе темы.</summary>
+        public async Task CaptureScreensAsync(string dir)
+        {
+            Directory.CreateDirectory(dir);
+            await Task.Delay(1000);
+            AddWidget(WidgetFactory.Ruler(), null, true);
+            AddWidget(WidgetFactory.Protractor(), null, true);
+            if (MakeModelItem(new MktModel { Key = "mAnimalCell", X = 120, Y = 60, W = 460, H = 420 }) is UIElement item) ModelsLayer.Children.Add(item);
+            foreach (var theme in new[] { "dark", "light" })
+            {
+                Theme.Apply(theme);
+                SetTool(Tool.Pen);
+                await Task.Delay(600);
+                SaveVisual(RootGrid, Path.Combine(dir, $"board-{theme}.png"));
+                ShowMainMenu();
+                await Task.Delay(800);
+                if (_lastMenu?.Child is FrameworkElement menu) SaveVisual(menu, Path.Combine(dir, $"menu-{theme}.png"));
+                if (_lastMenu != null) _lastMenu.IsOpen = false;
+            }
+        }
+
+        private static void SaveVisual(FrameworkElement v, string path)
+        {
+            int w = Math.Max(1, (int)v.ActualWidth), h = Math.Max(1, (int)v.ActualHeight);
+            var rtb = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+            var bg = new DrawingVisual();
+            using (var dc = bg.RenderOpen()) dc.DrawRectangle(Brushes.Gray, null, new Rect(0, 0, w, h));
+            rtb.Render(bg);
+            rtb.Render(v);
+            var enc = new PngBitmapEncoder();
+            enc.Frames.Add(BitmapFrame.Create(rtb));
+            using var fs = File.Create(path);
+            enc.Save(fs);
+        }
+
+        /// <summary>
+        /// 3D-модели лежат над рисунком только в режиме выделения (их можно двигать и вращать).
+        /// В режимах ручки, маркера и ластика слой моделей уходит под рисунок, чтобы делать пометки поверх модели.
+        /// </summary>
+        private void PlaceModelsLayer(bool onTop)
+        {
+            var host = BoardHost.Children;
+            int now = host.IndexOf(ModelsLayer);
+            if (onTop ? now == host.IndexOf(ToolsLayer) - 1 : now == host.IndexOf(Ink) - 1) return;
+            host.Remove(ModelsLayer);
+            host.Insert(onTop ? host.IndexOf(ToolsLayer) : host.IndexOf(Ink), ModelsLayer);
+        }
+
         /// <summary>Открыт файл .mkttest (с флешки): добавляем тест и показываем окно тестов.</summary>
         public void OpenTestFile(string path)
         {
@@ -56,6 +104,8 @@ namespace Maktabtuch
                 {
                     ModelsLayer.Children.Add(item);
                     PushUndo(new ElementAction(ModelsLayer.Children, item, true));
+                    SetTool(Tool.Select);
+                    ShowToast(Loc.T("modelsDrawHint"));
                 }
             }
         }

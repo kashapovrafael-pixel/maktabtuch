@@ -19,7 +19,22 @@ namespace Maktabtuch
                 return;
             }
             Loc.Lang = Settings.Current.Lang;
+            Theme.Apply(Settings.Current.Theme);
             var win = new MainWindow();
+            if (e.Args.Length == 2 && e.Args[0] == "--screenshot")
+            {
+                win.WindowState = WindowState.Normal;
+                win.Width = 1600;
+                win.Height = 900;
+                win.Loaded += async (_, _) =>
+                {
+                    try { await win.CaptureScreensAsync(e.Args[1]); }
+                    catch (Exception ex) { File.WriteAllText(Path.Combine(e.Args[1], "error.txt"), ex.ToString()); }
+                    Shutdown();
+                };
+                win.Show();
+                return;
+            }
             win.Show();
             if (e.Args.Length > 0 && File.Exists(e.Args[0]) && e.Args[0].EndsWith(".mkttest", StringComparison.OrdinalIgnoreCase))
                 win.OpenTestFile(e.Args[0]);
@@ -51,6 +66,8 @@ namespace Maktabtuch
         public string CatalogUrl { get; set; } = "";
         /// <summary>Размер панели инструментов: S, M, L.</summary>
         public string IconSize { get; set; } = "M";
+        /// <summary>Оформление панели и меню: dark или light.</summary>
+        public string Theme { get; set; } = "dark";
 
         private static string FilePath => Path.Combine(App.SettingsDir, "settings.txt");
 
@@ -72,6 +89,7 @@ namespace Maktabtuch
                             case "dock": s.Dock = val; break;
                             case "catalogUrl": s.CatalogUrl = val; break;
                             case "iconSize": s.IconSize = val is "S" or "L" ? val : "M"; break;
+                            case "theme": s.Theme = val == "light" ? "light" : "dark"; break;
                         }
                     }
             }
@@ -84,9 +102,26 @@ namespace Maktabtuch
             try
             {
                 Directory.CreateDirectory(App.SettingsDir);
-                File.WriteAllText(FilePath, $"lang={Lang}\ndock={Dock}\ncatalogUrl={CatalogUrl}\niconSize={IconSize}\n");
+                File.WriteAllText(FilePath, $"lang={Lang}\ndock={Dock}\ncatalogUrl={CatalogUrl}\niconSize={IconSize}\ntheme={Theme}\n");
             }
             catch { /* не критично */ }
+        }
+    }
+
+    /// <summary>Тёмная или светлая тема панели инструментов и меню.</summary>
+    public static class Theme
+    {
+        public static void Apply(string name)
+        {
+            bool light = name == "light";
+            void Set(string key, uint argb) =>
+                Application.Current.Resources[key] = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb((byte)(argb >> 24), (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb));
+            Set("ThemeFg", light ? 0xFF1C2430 : 0xFFE8ECF2);
+            Set("ThemeBar", light ? 0xFFF1F4F8 : 0xFF20242B);
+            Set("ThemePanel", light ? 0xFFFFFFFF : 0xFF2A2F38);
+            Set("ThemeBorder", light ? 0xFFC9D1DC : 0xFF454D5C);
+            Set("ThemePressed", light ? 0xFFDCE3EC : 0xFF3A4250);
+            Set("ThemeMuted", light ? 0xFF5A6575 : 0xFFB8C0CC);
         }
     }
 }

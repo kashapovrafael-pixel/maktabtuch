@@ -35,6 +35,10 @@ jobs:
         shell: pwsh
         run: |
           Start-Process -FilePath publish\Maktabtuch.exe -ArgumentList "--render-models", "$pwd\previews" -Wait
+          New-Item -ItemType Directory -Force previews\ui | Out-Null
+          $p = Start-Process -FilePath publish\Maktabtuch.exe -ArgumentList "--screenshot", "$pwd\previews\ui" -PassThru
+          if (-not $p.WaitForExit(90000)) { $p.Kill() }
+          Get-ChildItem previews\ui
           Get-ChildItem previews
 
       - name: Publish previews to the previews branch

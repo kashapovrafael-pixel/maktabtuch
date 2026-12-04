@@ -5,9 +5,16 @@
              DispatcherUnhandledException="OnUnhandledException">
     <Application.Resources>
         <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+        <!-- Цвета оформления. Меняются на лету (тёмная или светлая тема), см. Theme.Apply -->
+        <SolidColorBrush x:Key="ThemeFg" Color="#E8ECF2"/>
+        <SolidColorBrush x:Key="ThemeBar" Color="#20242B"/>
+        <SolidColorBrush x:Key="ThemePanel" Color="#2A2F38"/>
+        <SolidColorBrush x:Key="ThemeBorder" Color="#454D5C"/>
+        <SolidColorBrush x:Key="ThemePressed" Color="#3A4250"/>
+        <SolidColorBrush x:Key="ThemeMuted" Color="#B8C0CC"/>
 
         <Style x:Key="ToolButton" TargetType="Button">
-            <Setter Property="Foreground" Value="#E8ECF2"/>
+            <Setter Property="Foreground" Value="{DynamicResource ThemeFg}"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="MinWidth" Value="78"/>
             <Setter Property="Height" Value="76"/>
@@ -24,10 +31,11 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#3A4250"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemePressed}"/>
                             </Trigger>
                             <Trigger Property="Tag" Value="on">
                                 <Setter TargetName="Bd" Property="Background" Value="#1665C0"/>
+                                <Setter Property="Foreground" Value="White"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.35"/>

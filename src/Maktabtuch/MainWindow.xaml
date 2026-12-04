@@ -6,14 +6,14 @@
         Icon="Assets/app.png"
         Width="1280" Height="800"
         WindowState="Maximized"
-        Background="#20242B"
+        Background="{DynamicResource ThemeBar}"
         UseLayoutRounding="True">
     <Grid x:Name="RootGrid">
         <DockPanel x:Name="Root" LastChildFill="True">
 
             <!-- Панель инструментов: можно перетащить к любому краю -->
-            <Border x:Name="ToolbarBorder" DockPanel.Dock="Bottom" Background="#20242B"
-                    BorderBrush="#343A46" BorderThickness="0,1,0,0" Padding="6">
+            <Border x:Name="ToolbarBorder" DockPanel.Dock="Bottom" Background="{DynamicResource ThemeBar}"
+                    BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="0,1,0,0" Padding="6">
                 <WrapPanel x:Name="Bar" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
 

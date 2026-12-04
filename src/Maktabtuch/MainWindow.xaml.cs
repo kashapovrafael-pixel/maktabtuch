@@ -51,6 +51,7 @@ namespace Maktabtuch
         private readonly Dictionary<Button, string> _labelKeys = new();
         private readonly Dictionary<Tool, Button> _toolButtons = new();
         private Button _menuBtn = null!, _toolsBtn = null!, _dupBtn = null!;
+        private Popup? _lastMenu;
         private Button _undoBtn = null!, _redoBtn = null!, _deleteBtn = null!, _colorBtn = null!, _fullBtn = null!, _shapeBtn = null!;
         private TextBlock _pageLabel = null!;
         private Ellipse _colorSwatch = null!;
@@ -335,6 +336,7 @@ namespace Maktabtuch
             FlushBatch();
             _tool = t;
             if (t != Tool.Select) Ink.Select(new StrokeCollection());
+            PlaceModelsLayer(t == Tool.Select);
 
             switch (t)
             {
@@ -392,27 +394,42 @@ namespace Maktabtuch
                 StaysOpen = false,
                 AllowsTransparency = true,
                 PopupAnimation = PopupAnimation.Fade,
-                Child = new Border
-                {
-                    Background = new SolidColorBrush(Color.FromRgb(0x2A, 0x2F, 0x38)),
-                    BorderBrush = new SolidColorBrush(Color.FromRgb(0x45, 0x4D, 0x5C)),
-                    BorderThickness = new Thickness(1),
-                    CornerRadius = new CornerRadius(14),
-                    Padding = new Thickness(14),
-                    Child = content
-                }
+                Child = PopupFrame(content, 14)
             };
             popup.IsOpen = true;
             return popup;
         }
 
-        private static TextBlock PopupHeader(string text) => new()
+        /// <summary>Рамка всплывающей панели: цвета темы и прокрутка, если панель не помещается на экране.</summary>
+        private Border PopupFrame(UIElement content, double padding)
         {
-            Text = text,
-            Foreground = new SolidColorBrush(Color.FromRgb(0xB8, 0xC0, 0xCC)),
-            FontSize = 16,
-            Margin = new Thickness(4, 2, 0, 8)
-        };
+            var scroll = new ScrollViewer
+            {
+                Content = content,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                PanningMode = PanningMode.VerticalOnly,
+                MaxHeight = Math.Max(300, ActualHeight - 140)
+            };
+            var border = new Border
+            {
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(14),
+                Padding = new Thickness(padding),
+                Child = scroll
+            };
+            border.SetResourceReference(Border.BackgroundProperty, "ThemePanel");
+            border.SetResourceReference(Border.BorderBrushProperty, "ThemeBorder");
+            border.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "ThemeFg");
+            return border;
+        }
+
+        private static TextBlock PopupHeader(string text)
+        {
+            var t = new TextBlock { Text = text, FontSize = 16, Margin = new Thickness(4, 2, 0, 8) };
+            t.SetResourceReference(TextBlock.ForegroundProperty, "ThemeMuted");
+            return t;
+        }
 
         private Button RoundChoice(UIElement content, bool selected, Action onClick)
         {
@@ -589,7 +606,9 @@ namespace Maktabtuch
             }
             root.Children.Add(bgRow);
 
-            root.Children.Add(new Border { Height = 1, Margin = new Thickness(0, 8, 0, 8), Background = new SolidColorBrush(Color.FromRgb(0x45, 0x4D, 0x5C)) });
+            var sep = new Border { Height = 1, Margin = new Thickness(0, 8, 0, 8) };
+            sep.SetResourceReference(Border.BackgroundProperty, "ThemeBorder");
+            root.Children.Add(sep);
             root.Children.Add(PopupHeader(Loc.T("language")));
             var langRow = new WrapPanel();
             foreach (var (code, name) in Loc.Languages)
@@ -617,6 +636,23 @@ namespace Maktabtuch
                 sizeRow.Children.Add(sb);
             }
             root.Children.Add(sizeRow);
+
+            root.Children.Add(PopupHeader(Loc.T("theme")));
+            var themeRow = new WrapPanel();
+            foreach (var (code, key) in new[] { ("dark", "themeDark"), ("light", "themeLight") })
+            {
+                var c = code;
+                var tb = new Button { Style = (Style)FindResource("ToolButton"), Height = 52, MinWidth = 120, Margin = new Thickness(0, 0, 6, 6), Tag = Settings.Current.Theme == c ? "on" : null, Content = new TextBlock { Text = Loc.T(key), FontSize = 17 } };
+                tb.Click += (_, _) =>
+                {
+                    popup!.IsOpen = false;
+                    Settings.Current.Theme = c;
+                    Settings.Current.Save();
+                    Theme.Apply(c);
+                };
+                themeRow.Children.Add(tb);
+            }
+            root.Children.Add(themeRow);
             Item("", "delPage", DeletePage);
             Item("", "about", ShowAbout);
             Item("", "exit", Close);
@@ -628,17 +664,10 @@ namespace Maktabtuch
                 StaysOpen = false,
                 AllowsTransparency = true,
                 PopupAnimation = PopupAnimation.Fade,
-                Child = new Border
-                {
-                    Background = new SolidColorBrush(Color.FromRgb(0x2A, 0x2F, 0x38)),
-                    BorderBrush = new SolidColorBrush(Color.FromRgb(0x45, 0x4D, 0x5C)),
-                    BorderThickness = new Thickness(1),
-                    CornerRadius = new CornerRadius(14),
-                    Padding = new Thickness(12),
-                    Child = root
-                },
+                Child = PopupFrame(root, 12),
                 IsOpen = true
             };
+            _lastMenu = popup;
         }
 
         // =====================================================================
