@@ -1,0 +1,52 @@
+; Установщик Maktabtuch (Inno Setup 6)
+#ifndef AppVersion
+  #define AppVersion "0.1.0"
+#endif
+
+[Setup]
+AppId={{6E1B9A62-7C1F-4C7A-9B53-2C0F4D1A8E71}
+AppName=Maktabtuch
+AppVersion={#AppVersion}
+AppVerName=Maktabtuch {#AppVersion}
+AppPublisher=Maktabtuch
+DefaultDirName={autopf}\Maktabtuch
+DefaultGroupName=Maktabtuch
+DisableProgramGroupPage=yes
+OutputDir=..\out
+OutputBaseFilename=Maktabtuch-Setup-{#AppVersion}
+SetupIconFile=..\src\Maktabtuch\Assets\app.ico
+UninstallDisplayIcon={app}\Maktabtuch.exe
+Compression=lzma2/max
+SolidCompression=yes
+WizardStyle=modern
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+PrivilegesRequired=admin
+PrivilegesRequiredOverridesAllowed=dialog
+ChangesAssociations=yes
+; Windows 10 (1607) и новее
+MinVersion=10.0.14393
+
+[Languages]
+Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
+Name: "en"; MessagesFile: "compiler:Default.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+
+[Files]
+Source: "..\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[Icons]
+Name: "{group}\Maktabtuch"; Filename: "{app}\Maktabtuch.exe"
+Name: "{group}\{cm:UninstallProgram,Maktabtuch}"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\Maktabtuch"; Filename: "{app}\Maktabtuch.exe"; Tasks: desktopicon
+
+[Registry]
+Root: HKA; Subkey: "Software\Classes\.mkt"; ValueType: string; ValueName: ""; ValueData: "Maktabtuch.Lesson"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\Maktabtuch.Lesson"; ValueType: string; ValueName: ""; ValueData: "Maktabtuch"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\Maktabtuch.Lesson\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Maktabtuch.exe,0"
+Root: HKA; Subkey: "Software\Classes\Maktabtuch.Lesson\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Maktabtuch.exe"" ""%1"""
+
+[Run]
+Filename: "{app}\Maktabtuch.exe"; Description: "{cm:LaunchProgram,Maktabtuch}"; Flags: nowait postinstall skipifsilent

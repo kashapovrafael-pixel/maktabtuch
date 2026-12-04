@@ -1,0 +1,1144 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Path = System.Windows.Shapes.Path;
+using System.Linq;
+using System.Reflection;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Ink;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+using Microsoft.Win32;
+using IOPath = System.IO.Path;
+
+namespace Maktabtuch
+{
+    public enum Tool { Select, Pen, Highlighter, Eraser, Shape, Text }
+
+    public partial class MainWindow : Window
+    {
+        // ---------- Состояние ----------
+        private readonly List<BoardPage> _pages = new() { new BoardPage() };
+        private int _current;
+        private Tool _tool = Tool.Pen;
+        private ShapeKind _shape = ShapeKind.Rectangle;
+
+        private Color _penColor = Colors.Black;
+        private Color _hlColor = Color.FromRgb(0xFF, 0xEB, 0x3B);
+        private double _penWidth = 4;
+        private double _hlWidth = 24;
+        private double _eraserSize = 40;
+        private bool _eraseWholeStroke;
+
+        private string? _filePath;
+        private bool _dirty;
+        private bool _suppressUndo;
+        private CompositeAction? _batch;
+        private bool _fullscreen;
+        private WindowState _prevState = WindowState.Maximized;
+
+        private Point _shapeStart;
+        private bool _shapeDrawing;
+
+        private readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(1.6) };
+
+        // ---------- Кнопки ----------
+        private readonly Dictionary<Button, string> _labelKeys = new();
+        private readonly Dictionary<Tool, Button> _toolButtons = new();
+        private Button _undoBtn = null!, _redoBtn = null!, _deleteBtn = null!, _colorBtn = null!, _fullBtn = null!, _shapeBtn = null!;
+        private TextBlock _pageLabel = null!;
+        private Ellipse _colorSwatch = null!;
+
+        private static readonly Color[] PenColors =
+        {
+            Colors.Black, Colors.White, Color.FromRgb(0xE5, 0x39, 0x35), Color.FromRgb(0xFB, 0x8C, 0x00),
+            Color.FromRgb(0xFD, 0xD8, 0x35), Color.FromRgb(0x43, 0xA0, 0x47), Color.FromRgb(0x03, 0x9B, 0xE5),
+            Color.FromRgb(0x1E, 0x3A, 0xA8), Color.FromRgb(0x8E, 0x24, 0xAA), Color.FromRgb(0x6D, 0x4C, 0x41)
+        };
+
+        private static readonly Color[] HighlighterColors =
+        {
+            Color.FromRgb(0xFF, 0xEB, 0x3B), Color.FromRgb(0x76, 0xFF, 0x03), Color.FromRgb(0xFF, 0x40, 0x81),
+            Color.FromRgb(0x40, 0xC4, 0xFF), Color.FromRgb(0xFF, 0x91, 0x00)
+        };
+
+        private static readonly double[] PenWidths = { 2, 4, 8, 14 };
+        private static readonly double[] HighlighterWidths = { 16, 24, 36 };
+        private static readonly double[] EraserSizes = { 20, 40, 80 };
+
+        public MainWindow()
+        {
+            InitializeComponent();
+            BuildToolbar();
+
+            Ink.EditingModeInverted = InkCanvasEditingMode.EraseByStroke;
+            Ink.PreviewMouseLeftButtonDown += Ink_PreviewDown;
+            Ink.PreviewMouseMove += Ink_PreviewMove;
+            Ink.PreviewMouseLeftButtonUp += Ink_PreviewUp;
+            Ink.PreviewStylusUp += (_, _) => EndGesture();
+            Ink.PreviewTouchUp += (_, _) => EndGesture();
+            Ink.SelectionChanged += (_, _) => UpdateButtons();
+            Ink.SelectionMoved += (_, _) => MarkDirty();
+            Ink.SelectionResized += (_, _) => MarkDirty();
+
+            _toastTimer.Tick += (_, _) => { Toast.Visibility = Visibility.Collapsed; _toastTimer.Stop(); };
+
+            KeyDown += OnKeyDown;
+            Closing += OnClosing;
+
+            LoadPage(0);
+            SetTool(Tool.Pen);
+            ApplyLanguage();
+        }
+
+        // =====================================================================
+        //  Панель инструментов
+        // =====================================================================
+
+        private Button MakeButton(string glyph, string key, Action onClick, UIElement? customIcon = null)
+        {
+            var panel = new StackPanel { Orientation = Orientation.Vertical };
+            if (customIcon != null)
+            {
+                panel.Children.Add(customIcon);
+            }
+            else
+            {
+                panel.Children.Add(new TextBlock
+                {
+                    Text = glyph,
+                    FontFamily = (FontFamily)FindResource("IconFont"),
+                    FontSize = 28,
+                    HorizontalAlignment = HorizontalAlignment.Center
+                });
+            }
+            panel.Children.Add(new TextBlock
+            {
+                FontSize = 14,
+                Margin = new Thickness(0, 5, 0, 0),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                TextAlignment = TextAlignment.Center
+            });
+            var b = new Button { Style = (Style)FindResource("ToolButton"), Content = panel };
+            b.Click += (_, _) => onClick();
+            _labelKeys[b] = key;
+            return b;
+        }
+
+        private static TextBlock LabelOf(Button b) => (TextBlock)((StackPanel)b.Content).Children[1];
+
+        private Border Separator() => new()
+        {
+            Width = 1,
+            Margin = new Thickness(8, 10, 8, 10),
+            Background = new SolidColorBrush(Color.FromRgb(0x3A, 0x42, 0x50))
+        };
+
+        private void BuildToolbar()
+        {
+            LeftBar.Children.Add(MakeButton("", "menu", ShowMainMenu));
+
+            var tools = new (Tool tool, string glyph, string key)[]
+            {
+                (Tool.Select, "", "select"),
+                (Tool.Pen, "", "pen"),
+                (Tool.Highlighter, "", "highlighter"),
+                (Tool.Eraser, "", "eraser"),
+            };
+            foreach (var (tool, glyph, key) in tools)
+            {
+                var t = tool;
+                var b = MakeButton(glyph, key, () => OnToolClicked(t));
+                _toolButtons[t] = b;
+                CenterBar.Children.Add(b);
+            }
+
+            var shapeIcon = new Path
+            {
+                Data = Geometry.Parse("M2,14 L12,14 L12,24 L2,24 Z M20,13 A6,6 0 1 1 20,12.99 M8,2 L14,11 L2,11 Z"),
+                Stroke = new SolidColorBrush(Color.FromRgb(0xE8, 0xEC, 0xF2)),
+                StrokeThickness = 2,
+                Width = 30, Height = 28,
+                Stretch = Stretch.Uniform,
+                HorizontalAlignment = HorizontalAlignment.Center
+            };
+            _shapeBtn = MakeButton("", "shapes", () => OnToolClicked(Tool.Shape), shapeIcon);
+            _toolButtons[Tool.Shape] = _shapeBtn;
+            CenterBar.Children.Add(_shapeBtn);
+
+            var textIcon = new TextBlock
+            {
+                Text = "T",
+                FontSize = 28,
+                FontWeight = FontWeights.Bold,
+                FontFamily = new FontFamily("Georgia"),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(0, -4, 0, 0)
+            };
+            var textBtn = MakeButton("", "text", () => OnToolClicked(Tool.Text), textIcon);
+            _toolButtons[Tool.Text] = textBtn;
+            CenterBar.Children.Add(textBtn);
+
+            CenterBar.Children.Add(Separator());
+
+            _colorSwatch = new Ellipse
+            {
+                Width = 30, Height = 30,
+                Stroke = new SolidColorBrush(Color.FromRgb(0xE8, 0xEC, 0xF2)),
+                StrokeThickness = 2,
+                HorizontalAlignment = HorizontalAlignment.Center
+            };
+            _colorBtn = MakeButton("", "color", ShowColorPopup, _colorSwatch);
+            CenterBar.Children.Add(_colorBtn);
+
+            _deleteBtn = MakeButton("", "delete", DeleteSelection);
+            CenterBar.Children.Add(_deleteBtn);
+
+            CenterBar.Children.Add(Separator());
+
+            _undoBtn = MakeButton("", "undo", Undo);
+            _redoBtn = MakeButton("", "redo", Redo);
+            CenterBar.Children.Add(_undoBtn);
+            CenterBar.Children.Add(_redoBtn);
+            CenterBar.Children.Add(MakeButton("", "clear", ClearPage));
+
+            // Страницы
+            RightBar.Children.Add(MakeButton("", "", () => GoToPage(_current - 1)));
+            _pageLabel = new TextBlock
+            {
+                Foreground = new SolidColorBrush(Color.FromRgb(0xE8, 0xEC, 0xF2)),
+                FontSize = 20,
+                VerticalAlignment = VerticalAlignment.Center,
+                MinWidth = 90,
+                TextAlignment = TextAlignment.Center
+            };
+            RightBar.Children.Add(_pageLabel);
+            RightBar.Children.Add(MakeButton("", "", () => GoToPage(_current + 1)));
+            RightBar.Children.Add(MakeButton("", "addPage", AddPage));
+            RightBar.Children.Add(Separator());
+            _fullBtn = MakeButton("", "fullscreen", ToggleFullscreen);
+            RightBar.Children.Add(_fullBtn);
+        }
+
+        private void ApplyLanguage()
+        {
+            foreach (var kv in _labelKeys)
+            {
+                var label = LabelOf(kv.Key);
+                label.Text = string.IsNullOrEmpty(kv.Value) ? "" : Loc.T(kv.Value);
+                label.Visibility = string.IsNullOrEmpty(kv.Value) ? Visibility.Collapsed : Visibility.Visible;
+            }
+            LabelOf(_fullBtn).Text = Loc.T(_fullscreen ? "window" : "fullscreen");
+            UpdatePageLabel();
+            UpdateTitle();
+        }
+
+        private void UpdateButtons()
+        {
+            foreach (var kv in _toolButtons) kv.Value.Tag = kv.Key == _tool ? "on" : null;
+            var page = _pages[_current];
+            _undoBtn.IsEnabled = page.UndoStack.Count > 0 || _batch != null;
+            _redoBtn.IsEnabled = page.RedoStack.Count > 0;
+            bool hasSelection = _tool == Tool.Select &&
+                                (Ink.GetSelectedStrokes().Count > 0 || Ink.GetSelectedElements().Count > 0);
+            _deleteBtn.Visibility = _tool == Tool.Select ? Visibility.Visible : Visibility.Collapsed;
+            _deleteBtn.IsEnabled = hasSelection;
+            _colorBtn.Visibility = _tool == Tool.Select ? Visibility.Collapsed : Visibility.Visible;
+
+            if (_tool == Tool.Eraser)
+            {
+                _colorSwatch.Fill = Brushes.Transparent;
+                _colorSwatch.Width = _colorSwatch.Height = 12 + _eraserSize / 4;
+            }
+            else
+            {
+                _colorSwatch.Fill = new SolidColorBrush(_tool == Tool.Highlighter ? _hlColor : _penColor);
+                _colorSwatch.Width = _colorSwatch.Height = 30;
+            }
+        }
+
+        private void UpdatePageLabel() =>
+            _pageLabel.Text = $"{Loc.T("page")} {_current + 1} / {_pages.Count}";
+
+        private void UpdateTitle()
+        {
+            var name = _filePath != null ? IOPath.GetFileNameWithoutExtension(_filePath) : Loc.T("untitled");
+            Title = $"{name}{(_dirty ? " *" : "")} — Maktabtuch";
+        }
+
+        private void ShowToast(string text)
+        {
+            ToastText.Text = text;
+            Toast.Visibility = Visibility.Visible;
+            _toastTimer.Stop();
+            _toastTimer.Start();
+        }
+
+        // =====================================================================
+        //  Инструменты
+        // =====================================================================
+
+        private void OnToolClicked(Tool t)
+        {
+            if (t == Tool.Shape) { SetTool(Tool.Shape); ShowShapePopup(); return; }
+            if (_tool == t && t is Tool.Pen or Tool.Highlighter or Tool.Eraser) { ShowColorPopup(); return; }
+            SetTool(t);
+        }
+
+        private void SetTool(Tool t)
+        {
+            CommitTextEditing();
+            FlushBatch();
+            _tool = t;
+            if (t != Tool.Select) Ink.Select(new StrokeCollection());
+
+            switch (t)
+            {
+                case Tool.Select:
+                    Ink.EditingMode = InkCanvasEditingMode.Select;
+                    break;
+                case Tool.Pen:
+                    Ink.DefaultDrawingAttributes = PenAttributes();
+                    Ink.EditingMode = InkCanvasEditingMode.Ink;
+                    break;
+                case Tool.Highlighter:
+                    Ink.DefaultDrawingAttributes = new DrawingAttributes
+                    {
+                        Color = _hlColor,
+                        Width = _hlWidth,
+                        Height = _hlWidth,
+                        IsHighlighter = true,
+                        StylusTip = StylusTip.Rectangle,
+                        FitToCurve = true,
+                        IgnorePressure = true
+                    };
+                    Ink.EditingMode = InkCanvasEditingMode.Ink;
+                    break;
+                case Tool.Eraser:
+                    Ink.EraserShape = new EllipseStylusShape(_eraserSize, _eraserSize);
+                    Ink.EditingMode = _eraseWholeStroke ? InkCanvasEditingMode.EraseByStroke : InkCanvasEditingMode.EraseByPoint;
+                    break;
+                case Tool.Shape:
+                case Tool.Text:
+                    Ink.EditingMode = InkCanvasEditingMode.None;
+                    break;
+            }
+            Ink.Cursor = t == Tool.Text ? Cursors.IBeam : (t == Tool.Shape ? Cursors.Cross : null);
+            UpdateButtons();
+        }
+
+        private DrawingAttributes PenAttributes() => new()
+        {
+            Color = _penColor,
+            Width = _penWidth,
+            Height = _penWidth,
+            FitToCurve = true,
+            IgnorePressure = false,
+            StylusTip = StylusTip.Ellipse
+        };
+
+        // ---------- Всплывающие панели ----------
+
+        private Popup MakePopup(UIElement target, UIElement content)
+        {
+            var popup = new Popup
+            {
+                PlacementTarget = target,
+                Placement = PlacementMode.Top,
+                StaysOpen = false,
+                AllowsTransparency = true,
+                PopupAnimation = PopupAnimation.Fade,
+                VerticalOffset = -8,
+                Child = new Border
+                {
+                    Background = new SolidColorBrush(Color.FromRgb(0x2A, 0x2F, 0x38)),
+                    BorderBrush = new SolidColorBrush(Color.FromRgb(0x45, 0x4D, 0x5C)),
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(14),
+                    Padding = new Thickness(14),
+                    Child = content
+                }
+            };
+            popup.IsOpen = true;
+            return popup;
+        }
+
+        private static TextBlock PopupHeader(string text) => new()
+        {
+            Text = text,
+            Foreground = new SolidColorBrush(Color.FromRgb(0xB8, 0xC0, 0xCC)),
+            FontSize = 16,
+            Margin = new Thickness(4, 2, 0, 8)
+        };
+
+        private Button RoundChoice(UIElement content, bool selected, Action onClick)
+        {
+            var b = new Button
+            {
+                Style = (Style)FindResource("ToolButton"),
+                MinWidth = 64, Width = 64, Height = 64,
+                Margin = new Thickness(4),
+                Content = content,
+                Tag = selected ? "on" : null
+            };
+            b.Click += (_, _) => onClick();
+            return b;
+        }
+
+        private void ShowColorPopup()
+        {
+            var root = new StackPanel();
+            Popup? popup = null;
+
+            if (_tool == Tool.Eraser)
+            {
+                root.Children.Add(PopupHeader(Loc.T("eraserSize")));
+                var sizes = new WrapPanel();
+                foreach (var s in EraserSizes)
+                {
+                    var size = s;
+                    var dot = new Ellipse
+                    {
+                        Width = 10 + s / 3, Height = 10 + s / 3,
+                        Stroke = Brushes.White, StrokeThickness = 2
+                    };
+                    sizes.Children.Add(RoundChoice(dot, Math.Abs(_eraserSize - s) < 0.1, () =>
+                    {
+                        _eraserSize = size; _eraseWholeStroke = false; SetTool(Tool.Eraser); popup!.IsOpen = false;
+                    }));
+                }
+                root.Children.Add(sizes);
+                var whole = new Button { Style = (Style)FindResource("MenuButton"), Tag = _eraseWholeStroke ? "on" : null };
+                whole.Content = new TextBlock { Text = Loc.T("eraseStroke"), FontSize = 18, Margin = new Thickness(10, 0, 10, 0) };
+                whole.Click += (_, _) => { _eraseWholeStroke = !_eraseWholeStroke; SetTool(Tool.Eraser); popup!.IsOpen = false; };
+                root.Children.Add(whole);
+                popup = MakePopup(_colorBtn, root);
+                return;
+            }
+
+            bool hl = _tool == Tool.Highlighter;
+            var colors = hl ? HighlighterColors : PenColors;
+            root.Children.Add(PopupHeader(Loc.T("color")));
+            var grid = new UniformGrid { Columns = 5 };
+            foreach (var c in colors)
+            {
+                var color = c;
+                var dot = new Ellipse
+                {
+                    Width = 40, Height = 40,
+                    Fill = new SolidColorBrush(c),
+                    Stroke = new SolidColorBrush(Color.FromRgb(0x80, 0x88, 0x96)),
+                    StrokeThickness = 1.5
+                };
+                bool selected = (hl ? _hlColor : _penColor) == c;
+                grid.Children.Add(RoundChoice(dot, selected, () =>
+                {
+                    if (hl) _hlColor = color; else _penColor = color;
+                    SetTool(_tool);
+                    ApplyColorToSelectedText(color);
+                    popup!.IsOpen = false;
+                }));
+            }
+            root.Children.Add(grid);
+
+            root.Children.Add(PopupHeader(Loc.T("thickness")));
+            var widths = new WrapPanel();
+            foreach (var w in hl ? HighlighterWidths : PenWidths)
+            {
+                var width = w;
+                var line = new Rectangle
+                {
+                    Width = 40, Height = Math.Max(2, w * (hl ? 0.8 : 1.4)),
+                    RadiusX = 3, RadiusY = 3,
+                    Fill = Brushes.White
+                };
+                bool selected = Math.Abs((hl ? _hlWidth : _penWidth) - w) < 0.1;
+                widths.Children.Add(RoundChoice(line, selected, () =>
+                {
+                    if (hl) _hlWidth = width; else _penWidth = width;
+                    SetTool(_tool);
+                    popup!.IsOpen = false;
+                }));
+            }
+            root.Children.Add(widths);
+            popup = MakePopup(_colorBtn, root);
+        }
+
+        private void ShowShapePopup()
+        {
+            Popup? popup = null;
+            var root = new StackPanel();
+            root.Children.Add(PopupHeader(Loc.T("shapes")));
+            var row = new WrapPanel();
+            foreach (ShapeKind kind in Enum.GetValues(typeof(ShapeKind)))
+            {
+                var k = kind;
+                var icon = new Path
+                {
+                    Data = ShapeBuilder.Preview(k, new Point(2, 2), new Point(34, 30)),
+                    Stroke = Brushes.White,
+                    StrokeThickness = 2.5,
+                    StrokeLineJoin = PenLineJoin.Round,
+                    Width = 36, Height = 32
+                };
+                var b = RoundChoice(icon, k == _shape, () => { _shape = k; SetTool(Tool.Shape); popup!.IsOpen = false; });
+                b.ToolTip = Loc.T(k switch
+                {
+                    ShapeKind.Line => "line",
+                    ShapeKind.Arrow => "arrow",
+                    ShapeKind.Rectangle => "rect",
+                    ShapeKind.Ellipse => "ellipse",
+                    _ => "triangle"
+                });
+                row.Children.Add(b);
+            }
+            root.Children.Add(row);
+            popup = MakePopup(_shapeBtn, root);
+        }
+
+        private void ShowMainMenu()
+        {
+            Popup? popup = null;
+            var root = new StackPanel { Width = 330 };
+
+            void Item(string glyph, string key, Action act)
+            {
+                var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 0, 8, 0) };
+                sp.Children.Add(new TextBlock
+                {
+                    Text = glyph,
+                    FontFamily = (FontFamily)FindResource("IconFont"),
+                    FontSize = 24,
+                    Width = 40,
+                    VerticalAlignment = VerticalAlignment.Center
+                });
+                sp.Children.Add(new TextBlock { Text = Loc.T(key), FontSize = 19, VerticalAlignment = VerticalAlignment.Center });
+                var b = new Button { Style = (Style)FindResource("MenuButton"), Content = sp };
+                b.Click += (_, _) => { popup!.IsOpen = false; act(); };
+                root.Children.Add(b);
+            }
+
+            Item("", "new", NewLesson);
+            Item("", "open", OpenWithDialog);
+            Item("", "save", () => Save(false));
+            Item("", "saveAs", () => Save(true));
+            Item("", "export", ExportPng);
+
+            root.Children.Add(PopupHeader(Loc.T("background")));
+            var bgRow = new WrapPanel();
+            foreach (BoardBackground bg in Enum.GetValues(typeof(BoardBackground)))
+            {
+                var kind = bg;
+                var swatch = new Border
+                {
+                    Width = 44, Height = 34,
+                    CornerRadius = new CornerRadius(6),
+                    Background = BackgroundBrush(kind, 8),
+                    BorderBrush = Brushes.Gray,
+                    BorderThickness = new Thickness(1)
+                };
+                var b = RoundChoice(swatch, _pages[_current].Background == kind, () => { SetBackground(kind); popup!.IsOpen = false; });
+                b.ToolTip = Loc.T("bg" + kind);
+                bgRow.Children.Add(b);
+            }
+            root.Children.Add(bgRow);
+
+            root.Children.Add(new Border { Height = 1, Margin = new Thickness(0, 8, 0, 8), Background = new SolidColorBrush(Color.FromRgb(0x45, 0x4D, 0x5C)) });
+            Item("", "language", ToggleLanguage);
+            Item("", "delPage", DeletePage);
+            Item("", "about", ShowAbout);
+            Item("", "exit", Close);
+
+            popup = new Popup
+            {
+                PlacementTarget = LeftBar,
+                Placement = PlacementMode.Top,
+                StaysOpen = false,
+                AllowsTransparency = true,
+                PopupAnimation = PopupAnimation.Fade,
+                VerticalOffset = -8,
+                Child = new Border
+                {
+                    Background = new SolidColorBrush(Color.FromRgb(0x2A, 0x2F, 0x38)),
+                    BorderBrush = new SolidColorBrush(Color.FromRgb(0x45, 0x4D, 0x5C)),
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(14),
+                    Padding = new Thickness(12),
+                    Child = root
+                },
+                IsOpen = true
+            };
+        }
+
+        // =====================================================================
+        //  Фон
+        // =====================================================================
+
+        private static Brush BackgroundBrush(BoardBackground bg, double scale = 1)
+        {
+            switch (bg)
+            {
+                case BoardBackground.Grid:
+                    return LinedBrush(Colors.White, Color.FromRgb(0xCF, 0xDD, 0xEE), 40 / (scale > 1 ? 4 : 1), true);
+                case BoardBackground.Lines:
+                    return LinedBrush(Colors.White, Color.FromRgb(0xBF, 0xD0, 0xE6), 48 / (scale > 1 ? 4 : 1), false);
+                case BoardBackground.Green:
+                    return new SolidColorBrush(Color.FromRgb(0x1E, 0x4D, 0x3A));
+                case BoardBackground.Black:
+                    return new SolidColorBrush(Color.FromRgb(0x14, 0x16, 0x1A));
+                default:
+                    return Brushes.White;
+            }
+        }
+
+        private static Brush LinedBrush(Color back, Color line, double step, bool grid)
+        {
+            var group = new DrawingGroup();
+            group.Children.Add(new GeometryDrawing(new SolidColorBrush(back), null, new RectangleGeometry(new Rect(0, 0, step, step))));
+            var pen = new Pen(new SolidColorBrush(line), 1);
+            group.Children.Add(new GeometryDrawing(null, pen, new LineGeometry(new Point(0, step - 0.5), new Point(step, step - 0.5))));
+            if (grid)
+                group.Children.Add(new GeometryDrawing(null, pen, new LineGeometry(new Point(step - 0.5, 0), new Point(step - 0.5, step))));
+            var brush = new DrawingBrush(group)
+            {
+                TileMode = TileMode.Tile,
+                Viewport = new Rect(0, 0, step, step),
+                ViewportUnits = BrushMappingMode.Absolute,
+                Viewbox = new Rect(0, 0, step, step),
+                ViewboxUnits = BrushMappingMode.Absolute,
+                Stretch = Stretch.None
+            };
+            brush.Freeze();
+            return brush;
+        }
+
+        private static bool IsDark(BoardBackground bg) => bg is BoardBackground.Green or BoardBackground.Black;
+
+        private void SetBackground(BoardBackground bg)
+        {
+            var page = _pages[_current];
+            bool wasDark = IsDark(page.Background);
+            page.Background = bg;
+            BoardBg.Background = BackgroundBrush(bg);
+            if (IsDark(bg) && !wasDark && _penColor == Colors.Black) _penColor = Colors.White;
+            if (!IsDark(bg) && wasDark && _penColor == Colors.White) _penColor = Colors.Black;
+            SetTool(_tool);
+            MarkDirty();
+        }
+
+        // =====================================================================
+        //  Фигуры и текст (обработка нажатий на доске)
+        // =====================================================================
+
+        private void Ink_PreviewDown(object sender, MouseButtonEventArgs e)
+        {
+            if (_tool == Tool.Shape)
+            {
+                _shapeStart = e.GetPosition(Ink);
+                _shapeDrawing = true;
+                PreviewPath.Stroke = new SolidColorBrush(_penColor);
+                PreviewPath.StrokeThickness = _penWidth;
+                PreviewPath.Data = null;
+                Ink.CaptureMouse();
+                e.Handled = true;
+            }
+        }
+
+        private void Ink_PreviewMove(object sender, MouseEventArgs e)
+        {
+            if (_tool == Tool.Shape && _shapeDrawing)
+                PreviewPath.Data = ShapeBuilder.Preview(_shape, _shapeStart, e.GetPosition(Ink));
+        }
+
+        private void Ink_PreviewUp(object sender, MouseButtonEventArgs e)
+        {
+            if (_tool == Tool.Shape && _shapeDrawing)
+            {
+                _shapeDrawing = false;
+                Ink.ReleaseMouseCapture();
+                PreviewPath.Data = null;
+                var end = e.GetPosition(Ink);
+                if ((end - _shapeStart).Length > 6)
+                    Ink.Strokes.Add(ShapeBuilder.Build(_shape, _shapeStart, end, PenAttributes()));
+                e.Handled = true;
+                return;
+            }
+
+            if (_tool == Tool.Text)
+            {
+                if (FindParent<TextBox>(e.OriginalSource as DependencyObject) != null) return;
+                if (Keyboard.FocusedElement is TextBox)
+                {
+                    // Первый тап вне текста только завершает редактирование
+                    CommitTextEditing();
+                    e.Handled = true;
+                    return;
+                }
+                var p = e.GetPosition(Ink);
+                var tb = MakeTextBox(new MktText
+                {
+                    X = p.X,
+                    Y = p.Y - FontSizeForPen() * 0.7,
+                    Color = _penColor.ToString(),
+                    Size = FontSizeForPen()
+                });
+                tb.Tag = "new";
+                Ink.Children.Add(tb);
+                Dispatcher.BeginInvoke(new Action(() => { tb.Focus(); Keyboard.Focus(tb); }), DispatcherPriority.Input);
+                e.Handled = true;
+                return;
+            }
+
+            EndGesture();
+        }
+
+        private double FontSizeForPen() => _penWidth switch
+        {
+            <= 2 => 24,
+            <= 4 => 32,
+            <= 8 => 48,
+            _ => 64
+        };
+
+        public TextBox MakeTextBox(MktText t)
+        {
+            var color = (Color)ColorConverter.ConvertFromString(t.Color);
+            var tb = new TextBox
+            {
+                Text = t.Text,
+                FontSize = t.Size,
+                FontFamily = new FontFamily("Segoe UI"),
+                Foreground = new SolidColorBrush(color),
+                CaretBrush = new SolidColorBrush(color),
+                Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(0x16, 0x65, 0xC0)),
+                AcceptsReturn = true,
+                MinWidth = 60,
+                Padding = new Thickness(4),
+                Tag = "committed"
+            };
+            if (t.Width > 0) { tb.Width = t.Width; tb.TextWrapping = TextWrapping.Wrap; }
+            InkCanvas.SetLeft(tb, t.X);
+            InkCanvas.SetTop(tb, t.Y);
+            tb.GotKeyboardFocus += (_, _) => tb.BorderThickness = new Thickness(2);
+            tb.LostKeyboardFocus += (_, _) => OnTextCommitted(tb);
+            tb.TextChanged += (_, _) => MarkDirty();
+            return tb;
+        }
+
+        private void OnTextCommitted(TextBox tb)
+        {
+            tb.BorderThickness = new Thickness(0);
+            if (!Ink.Children.Contains(tb)) return;
+            bool empty = string.IsNullOrWhiteSpace(tb.Text);
+            if (tb.Tag as string == "new")
+            {
+                if (empty) { Ink.Children.Remove(tb); return; }
+                tb.Tag = "committed";
+                PushUndo(new ElementAction(Ink.Children, tb, true));
+            }
+            else if (empty)
+            {
+                Ink.Children.Remove(tb);
+                PushUndo(new ElementAction(Ink.Children, tb, false));
+            }
+        }
+
+        private void CommitTextEditing()
+        {
+            if (Keyboard.FocusedElement is TextBox tb && Ink.Children.Contains(tb))
+            {
+                Keyboard.ClearFocus();
+                FocusManager.SetFocusedElement(this, this);
+                OnTextCommitted(tb);
+            }
+        }
+
+        private void ApplyColorToSelectedText(Color color)
+        {
+            if (Keyboard.FocusedElement is TextBox tb && Ink.Children.Contains(tb))
+            {
+                tb.Foreground = new SolidColorBrush(color);
+                tb.CaretBrush = new SolidColorBrush(color);
+            }
+        }
+
+        private static T? FindParent<T>(DependencyObject? d) where T : DependencyObject
+        {
+            while (d != null)
+            {
+                if (d is T t) return t;
+                d = d is Visual || d is System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+            }
+            return null;
+        }
+
+        // =====================================================================
+        //  Отмена / возврат
+        // =====================================================================
+
+        private void Strokes_Changed(object? sender, StrokeCollectionChangedEventArgs e)
+        {
+            MarkDirty();
+            if (_suppressUndo) return;
+            var action = new StrokesAction(Ink.Strokes, new StrokeCollection(e.Added), new StrokeCollection(e.Removed));
+            if (_tool == Tool.Eraser || _batch != null)
+            {
+                // Один взмах ластиком = одно действие отмены
+                _batch ??= new CompositeAction();
+                _batch.Actions.Add(action);
+                UpdateButtons();
+            }
+            else
+            {
+                PushUndo(action);
+            }
+        }
+
+        private void PushUndo(IUndoAction action)
+        {
+            var page = _pages[_current];
+            page.UndoStack.Push(action);
+            page.RedoStack.Clear();
+            MarkDirty();
+            UpdateButtons();
+        }
+
+        private void EndGesture()
+        {
+            if (_tool == Tool.Eraser) FlushBatch();
+        }
+
+        private void FlushBatch()
+        {
+            if (_batch == null) return;
+            var b = _batch;
+            _batch = null;
+            if (b.Actions.Count > 0) PushUndo(b);
+            else UpdateButtons();
+        }
+
+        private void Undo()
+        {
+            CommitTextEditing();
+            FlushBatch();
+            var page = _pages[_current];
+            if (page.UndoStack.Count == 0) return;
+            var a = page.UndoStack.Pop();
+            _suppressUndo = true;
+            try { a.Undo(); } finally { _suppressUndo = false; }
+            page.RedoStack.Push(a);
+            MarkDirty();
+            UpdateButtons();
+        }
+
+        private void Redo()
+        {
+            CommitTextEditing();
+            FlushBatch();
+            var page = _pages[_current];
+            if (page.RedoStack.Count == 0) return;
+            var a = page.RedoStack.Pop();
+            _suppressUndo = true;
+            try { a.Redo(); } finally { _suppressUndo = false; }
+            page.UndoStack.Push(a);
+            MarkDirty();
+            UpdateButtons();
+        }
+
+        private void DeleteSelection()
+        {
+            var strokes = Ink.GetSelectedStrokes();
+            var elements = Ink.GetSelectedElements().ToList();
+            if (strokes.Count == 0 && elements.Count == 0) return;
+            _batch = new CompositeAction();
+            Ink.Select(new StrokeCollection());
+            if (strokes.Count > 0) Ink.Strokes.Remove(strokes);
+            foreach (var el in elements)
+            {
+                Ink.Children.Remove(el);
+                _batch.Actions.Add(new ElementAction(Ink.Children, el, false));
+            }
+            FlushBatch();
+        }
+
+        private void ClearPage()
+        {
+            if (Ink.Strokes.Count == 0 && Ink.Children.Count == 0) return;
+            if (!Dialog.Confirm(this, Loc.T("askClear"))) return;
+            CommitTextEditing();
+            FlushBatch();
+            _batch = new CompositeAction();
+            if (Ink.Strokes.Count > 0) Ink.Strokes.Remove(new StrokeCollection(Ink.Strokes));
+            foreach (var el in Ink.Children.Cast<UIElement>().ToList())
+            {
+                Ink.Children.Remove(el);
+                _batch.Actions.Add(new ElementAction(Ink.Children, el, false));
+            }
+            FlushBatch();
+        }
+
+        private void MarkDirty()
+        {
+            if (_dirty) return;
+            _dirty = true;
+            UpdateTitle();
+        }
+
+        // =====================================================================
+        //  Страницы
+        // =====================================================================
+
+        private void StorePage()
+        {
+            var page = _pages[_current];
+            page.Strokes.StrokesChanged -= Strokes_Changed;
+            page.Elements.Clear();
+            page.Elements.AddRange(Ink.Children.Cast<UIElement>());
+            Ink.Children.Clear();
+        }
+
+        private void LoadPage(int index)
+        {
+            _current = index;
+            var page = _pages[index];
+            Ink.Strokes = page.Strokes;
+            page.Strokes.StrokesChanged += Strokes_Changed;
+            foreach (var el in page.Elements) Ink.Children.Add(el);
+            BoardBg.Background = BackgroundBrush(page.Background);
+            UpdatePageLabel();
+            UpdateButtons();
+        }
+
+        private void GoToPage(int index)
+        {
+            if (index < 0 || index >= _pages.Count || index == _current) return;
+            CommitTextEditing();
+            FlushBatch();
+            Ink.Select(new StrokeCollection());
+            StorePage();
+            LoadPage(index);
+        }
+
+        private void AddPage()
+        {
+            CommitTextEditing();
+            FlushBatch();
+            var bg = _pages[_current].Background;
+            StorePage();
+            _pages.Insert(_current + 1, new BoardPage { Background = bg });
+            LoadPage(_current + 1);
+            MarkDirty();
+        }
+
+        private void DeletePage()
+        {
+            if (!Dialog.Confirm(this, Loc.T("askDelPage"))) return;
+            CommitTextEditing();
+            FlushBatch();
+            StorePage();
+            if (_pages.Count == 1)
+            {
+                _pages[0] = new BoardPage { Background = _pages[0].Background };
+                LoadPage(0);
+            }
+            else
+            {
+                _pages.RemoveAt(_current);
+                LoadPage(Math.Min(_current, _pages.Count - 1));
+            }
+            MarkDirty();
+        }
+
+        // =====================================================================
+        //  Файлы
+        // =====================================================================
+
+        private bool ConfirmDiscard()
+        {
+            CommitTextEditing();
+            if (!_dirty) return true;
+            var answer = Dialog.Ask(this, Loc.T("askSave"), Loc.T("yes"), Loc.T("no"), Loc.T("cancel"));
+            if (answer == 0) return Save(false);
+            return answer == 1;
+        }
+
+        private void ResetDocument(List<BoardPage> pages, string? path)
+        {
+            StorePage();
+            _pages.Clear();
+            _pages.AddRange(pages);
+            _filePath = path;
+            LoadPage(0);
+            _dirty = false;
+            UpdateTitle();
+        }
+
+        private void NewLesson()
+        {
+            if (!ConfirmDiscard()) return;
+            ResetDocument(new List<BoardPage> { new BoardPage() }, null);
+        }
+
+        private void OpenWithDialog()
+        {
+            if (!ConfirmDiscard()) return;
+            var dlg = new OpenFileDialog { Filter = Loc.T("fileFilter") };
+            if (dlg.ShowDialog(this) == true) OpenFile(dlg.FileName);
+        }
+
+        public void OpenFile(string path)
+        {
+            try
+            {
+                var pages = BoardFile.Load(path, MakeTextBox);
+                ResetDocument(pages, path);
+            }
+            catch (Exception ex)
+            {
+                Dialog.Info(this, Loc.T("openError") + "\n" + ex.Message);
+            }
+        }
+
+        private bool Save(bool saveAs)
+        {
+            CommitTextEditing();
+            FlushBatch();
+            var path = _filePath;
+            if (saveAs || path == null)
+            {
+                var dlg = new SaveFileDialog
+                {
+                    Filter = Loc.T("fileFilter"),
+                    FileName = path != null ? IOPath.GetFileName(path) : Loc.T("untitled") + " " + DateTime.Now.ToString("yyyy-MM-dd"),
+                    DefaultExt = ".mkt",
+                    AddExtension = true
+                };
+                if (dlg.ShowDialog(this) != true) return false;
+                path = dlg.FileName;
+            }
+            try
+            {
+                // Текущая страница хранит свои текстовые блоки прямо на доске — собираем их перед записью
+                var page = _pages[_current];
+                page.Elements.Clear();
+                page.Elements.AddRange(Ink.Children.Cast<UIElement>());
+                BoardFile.Save(path, _pages);
+                _filePath = path;
+                _dirty = false;
+                UpdateTitle();
+                ShowToast(Loc.T("saved"));
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Dialog.Info(this, Loc.T("saveError") + "\n" + ex.Message);
+                return false;
+            }
+        }
+
+        private void ExportPng()
+        {
+            CommitTextEditing();
+            var dlg = new SaveFileDialog
+            {
+                Filter = Loc.T("pngFilter"),
+                FileName = (_filePath != null ? IOPath.GetFileNameWithoutExtension(_filePath) : "Maktabtuch") + $" - {_current + 1}.png",
+                DefaultExt = ".png",
+                AddExtension = true
+            };
+            if (dlg.ShowDialog(this) != true) return;
+            try
+            {
+                var dpi = VisualTreeHelper.GetDpi(BoardHost);
+                int w = (int)Math.Ceiling(BoardHost.ActualWidth * dpi.DpiScaleX);
+                int h = (int)Math.Ceiling(BoardHost.ActualHeight * dpi.DpiScaleY);
+                var rtb = new RenderTargetBitmap(w, h, dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+                Toast.Visibility = Visibility.Collapsed;
+                rtb.Render(BoardHost);
+                var enc = new PngBitmapEncoder();
+                enc.Frames.Add(BitmapFrame.Create(rtb));
+                using var fs = File.Create(dlg.FileName);
+                enc.Save(fs);
+                ShowToast(Loc.T("saved"));
+            }
+            catch (Exception ex)
+            {
+                Dialog.Info(this, Loc.T("saveError") + "\n" + ex.Message);
+            }
+        }
+
+        // =====================================================================
+        //  Окно, язык, клавиши
+        // =====================================================================
+
+        private void ToggleFullscreen()
+        {
+            if (!_fullscreen)
+            {
+                _prevState = WindowState;
+                WindowStyle = WindowStyle.None;
+                ResizeMode = ResizeMode.NoResize;
+                WindowState = WindowState.Normal; // нужно, чтобы окно перекрыло панель задач
+                WindowState = WindowState.Maximized;
+                _fullscreen = true;
+            }
+            else
+            {
+                WindowStyle = WindowStyle.SingleBorderWindow;
+                ResizeMode = ResizeMode.CanResize;
+                WindowState = _prevState;
+                _fullscreen = false;
+            }
+            ((TextBlock)((StackPanel)_fullBtn.Content).Children[0]).Text = _fullscreen ? "" : "";
+            LabelOf(_fullBtn).Text = Loc.T(_fullscreen ? "window" : "fullscreen");
+        }
+
+        private void ToggleLanguage()
+        {
+            Loc.Lang = Loc.Lang == "ru" ? "uz" : "ru";
+            new Settings { Lang = Loc.Lang }.Save();
+            ApplyLanguage();
+        }
+
+        private void ShowAbout()
+        {
+            var v = Assembly.GetExecutingAssembly().GetName().Version;
+            Dialog.Info(this, Loc.T("aboutText") + $"{v?.Major}.{v?.Minor}.{v?.Build}");
+        }
+
+        private void OnKeyDown(object sender, KeyEventArgs e)
+        {
+            if (Keyboard.FocusedElement is TextBox && e.Key != Key.Escape && e.Key != Key.F11) return;
+            bool ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+            switch (e.Key)
+            {
+                case Key.F11: ToggleFullscreen(); e.Handled = true; break;
+                case Key.Escape:
+                    if (Keyboard.FocusedElement is TextBox) CommitTextEditing();
+                    else if (_fullscreen) ToggleFullscreen();
+                    e.Handled = true;
+                    break;
+                case Key.Z when ctrl: Undo(); e.Handled = true; break;
+                case Key.Y when ctrl: Redo(); e.Handled = true; break;
+                case Key.S when ctrl: Save(false); e.Handled = true; break;
+                case Key.O when ctrl: OpenWithDialog(); e.Handled = true; break;
+                case Key.N when ctrl: NewLesson(); e.Handled = true; break;
+                case Key.Delete when _tool == Tool.Select: DeleteSelection(); e.Handled = true; break;
+                case Key.PageDown: case Key.Right when ctrl: GoToPage(_current + 1); e.Handled = true; break;
+                case Key.PageUp: case Key.Left when ctrl: GoToPage(_current - 1); e.Handled = true; break;
+            }
+        }
+
+        private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
+        {
+            if (!ConfirmDiscard()) e.Cancel = true;
+        }
+    }
+}
