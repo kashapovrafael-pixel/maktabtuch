@@ -27,7 +27,7 @@ namespace Maktabtuch.ThreeD
                     m.Positions.Add(f(u, v));
                     // Нормаль по соседним точкам; у полюсов слегка сдвигаемся, чтобы она не вырождалась
                     double vv = Math.Clamp(v, 2 * e, 1 - 2 * e), uu = Math.Clamp(u, 2 * e, 1 - 2 * e);
-                    var n = Vector3D.CrossProduct(f(uu + e, vv) - f(uu - e, vv), f(uu, vv + e) - f(uu, vv - e));
+                    var n = Vector3D.CrossProduct(f(uu, vv + e) - f(uu, vv - e), f(uu + e, vv) - f(uu - e, vv));
                     if (n.Length > 1e-12) n.Normalize();
                     m.Normals.Add(n);
                 }
@@ -37,8 +37,8 @@ namespace Maktabtuch.ThreeD
                 for (int j = 0; j < nv; j++)
                 {
                     int a = i * row + j, b = a + row;
-                    m.TriangleIndices.Add(a); m.TriangleIndices.Add(b); m.TriangleIndices.Add(a + 1);
-                    m.TriangleIndices.Add(a + 1); m.TriangleIndices.Add(b); m.TriangleIndices.Add(b + 1);
+                    m.TriangleIndices.Add(a); m.TriangleIndices.Add(a + 1); m.TriangleIndices.Add(b);
+                    m.TriangleIndices.Add(a + 1); m.TriangleIndices.Add(b + 1); m.TriangleIndices.Add(b);
                 }
             m.Freeze();
             return m;
@@ -358,16 +358,6 @@ namespace Maktabtuch.ThreeD
             g.Children.Add(Part(Ellipsoid(new Point3D(0, 0, 0.7), 0.36, 0.36, 0.14, 32, 18), Rgb(0xFFF9C4)));
             // Стекловидное тело не рисуем, чтобы было видно сетчатку. Зрительный нерв:
             g.Children.Add(Part(Tube(t => new Point3D(0.1 * t, 0, -0.9 - 0.8 * t), _ => 0.17, 16, 16), Rgb(0xFFE082)));
-            // Мышцы глаза идут по склере от передней части к задней
-            foreach (var (x, y) in new[] { (0.0, 1.0), (0.0, -1.0), (-1.0, 0.0) })
-            {
-                var (sx, sy) = (x, y);
-                g.Children.Add(Part(Tube(t =>
-                {
-                    double th = 0.7 + 1.9 * t;
-                    return new Point3D(sx * 1.05 * Math.Sin(th), sy * 1.05 * Math.Sin(th), 1.05 * Math.Cos(th));
-                }, t => 0.09 * (1 - 0.5 * t), 24, 8), Rgb(0xC62828)));
-            }
             // Поворачиваем глаз роговицей влево, разрезом к зрителю
             g.Transform = new RotateTransform3D(new AxisAngleRotation3D(new Vector3D(0, 1, 0), -50));
             return g;
@@ -417,30 +407,35 @@ namespace Maktabtuch.ThreeD
 
         private static Model3DGroup Diamond()
         {
+            // Фрагмент решётки алмаза: каждый атом углерода связан с четырьмя соседями (тетраэдр)
             var g = new Model3DGroup();
             var atom = Mat(Rgb(0x546E7A));
             var bond = Mat(Rgb(0xB0BEC5));
-            const double s = 1.1;
-            var pts = new List<Point3D>();
-            var basis = new[] { (0.0, 0.0, 0.0), (0.0, 0.5, 0.5), (0.5, 0.0, 0.5), (0.5, 0.5, 0.0) };
-            foreach (var (x, y, z) in basis)
+            var dirs = new[] { new Vector3D(1, 1, 1), new Vector3D(1, -1, -1), new Vector3D(-1, 1, -1), new Vector3D(-1, -1, 1) };
+            var atoms = new List<(Point3D p, bool a)> { (new Point3D(), true) };
+            var frontier = new List<int> { 0 };
+            for (int depth = 0; depth < 3; depth++)
             {
-                pts.Add(new Point3D(x, y, z));
-                pts.Add(new Point3D(x + 0.25, y + 0.25, z + 0.25));
-            }
-            // Добавляем атомы на гранях и вершинах ячейки
-            for (int i = 0; i <= 1; i++) for (int j = 0; j <= 1; j++) for (int k = 0; k <= 1; k++) pts.Add(new Point3D(i, j, k));
-            foreach (var (x, y, z) in new[] { (1.0, 0.5, 0.5), (0.5, 1.0, 0.5), (0.5, 0.5, 1.0) }) pts.Add(new Point3D(x, y, z));
-            var uniq = new List<Point3D>();
-            foreach (var p in pts) if (!uniq.Exists(q => (q - p).Length < 1e-6)) uniq.Add(p);
-            foreach (var p in uniq) g.Children.Add(new GeometryModel3D(Sphere(new Point3D((p.X - 0.5) * s * 2, (p.Y - 0.5) * s * 2, (p.Z - 0.5) * s * 2), 0.14, 18, 12), atom));
-            for (int i = 0; i < uniq.Count; i++)
-                for (int j = i + 1; j < uniq.Count; j++)
-                    if (Math.Abs((uniq[i] - uniq[j]).Length - Math.Sqrt(3) / 4) < 1e-3)
+                var next = new List<int>();
+                foreach (int idx in frontier)
+                {
+                    var (p, isA) = atoms[idx];
+                    foreach (var d in dirs)
                     {
-                        Point3D S(Point3D p) => new((p.X - 0.5) * s * 2, (p.Y - 0.5) * s * 2, (p.Z - 0.5) * s * 2);
-                        g.Children.Add(new GeometryModel3D(Rod(S(uniq[i]), S(uniq[j]), 0.045, 10), bond));
+                        var q = p + d * (isA ? 0.45 : -0.45);
+                        int found = atoms.FindIndex(x => (x.p - q).Length < 1e-3);
+                        if (found < 0)
+                        {
+                            atoms.Add((q, !isA));
+                            found = atoms.Count - 1;
+                            next.Add(found);
+                        }
+                        if (found > idx) g.Children.Add(new GeometryModel3D(Rod(p, q, 0.05, 10), bond));
                     }
+                }
+                frontier = next;
+            }
+            foreach (var (p, _) in atoms) g.Children.Add(new GeometryModel3D(Sphere(p, 0.13, 18, 12), atom));
             return g;
         }
 
