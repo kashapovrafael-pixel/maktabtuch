@@ -13,6 +13,8 @@ jobs:
     runs-on: windows-latest
     env:
       APP_VERSION: 0.1.${{ github.run_number }}
+      # Подпись включается сама, когда в Settings → Secrets добавлены данные SSL.com eSigner
+      SIGNING_ENABLED: ${{ secrets.ES_USERNAME != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -27,6 +29,25 @@ jobs:
           -p:PublishReadyToRun=true
           -p:Version=${{ env.APP_VERSION }}
           -o publish
+
+      - name: Sign app (SSL.com eSigner)
+        if: env.SIGNING_ENABLED == 'true'
+        uses: sslcom/esigner-codesign@develop
+        with:
+          command: sign
+          username: ${{ secrets.ES_USERNAME }}
+          password: ${{ secrets.ES_PASSWORD }}
+          credential_id: ${{ secrets.ES_CREDENTIAL_ID }}
+          totp_secret: ${{ secrets.ES_TOTP_SECRET }}
+          file_path: ${{ github.workspace }}/publish/Maktabtuch.exe
+          output_path: ${{ github.workspace }}/signed-app
+          malware_block: false
+          environment_name: PROD
+
+      - name: Use signed app
+        if: env.SIGNING_ENABLED == 'true'
+        shell: pwsh
+        run: Copy-Item signed-app\Maktabtuch.exe publish\Maktabtuch.exe -Force
 
       - name: Install Inno Setup
         shell: pwsh
@@ -45,6 +66,25 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Compress-Archive -Path publish\* -DestinationPath "out\Maktabtuch-Portable-$env:APP_VERSION.zip"
           Get-ChildItem out
+
+      - name: Sign installer (SSL.com eSigner)
+        if: env.SIGNING_ENABLED == 'true'
+        uses: sslcom/esigner-codesign@develop
+        with:
+          command: sign
+          username: ${{ secrets.ES_USERNAME }}
+          password: ${{ secrets.ES_PASSWORD }}
+          credential_id: ${{ secrets.ES_CREDENTIAL_ID }}
+          totp_secret: ${{ secrets.ES_TOTP_SECRET }}
+          file_path: ${{ github.workspace }}/out/Maktabtuch-Setup-${{ env.APP_VERSION }}.exe
+          output_path: ${{ github.workspace }}/signed-setup
+          malware_block: false
+          environment_name: PROD
+
+      - name: Use signed installer
+        if: env.SIGNING_ENABLED == 'true'
+        shell: pwsh
+        run: Copy-Item "signed-setup\Maktabtuch-Setup-$env:APP_VERSION.exe" out\ -Force
 
       - uses: actions/upload-artifact@v4
         with:

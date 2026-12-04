@@ -34,3 +34,9 @@ dotnet run --project src/Maktabtuch
 
 Ctrl+Z / Ctrl+Y — отменить / вернуть, Ctrl+S — сохранить, Ctrl+O — открыть, Ctrl+N — новый урок,
 PageUp / PageDown — страницы, F11 — весь экран, Esc — выйти из полноэкранного режима, Delete — удалить выделенное.
+
+## Цифровая подпись
+
+Сборка умеет подписывать `Maktabtuch.exe` и установщик через облачную подпись SSL.com eSigner.
+Подпись включается автоматически, когда в Settings → Secrets and variables → Actions заданы секреты:
+`ES_USERNAME`, `ES_PASSWORD`, `ES_CREDENTIAL_ID`, `ES_TOTP_SECRET`. Без них собирается неподписанная версия.
