@@ -24,6 +24,9 @@ namespace Maktabtuch
         public StrokeCollection Strokes { get; set; } = new StrokeCollection();
         public List<UIElement> Elements { get; } = new List<UIElement>();
         public BoardBackground Background { get; set; } = BoardBackground.White;
+        /// <summary>Если страница взята из PDF — путь к файлу и номер страницы (с 0).</summary>
+        public string? PdfPath { get; set; }
+        public int PdfPage { get; set; }
         public Stack<IUndoAction> UndoStack { get; } = new Stack<IUndoAction>();
         public Stack<IUndoAction> RedoStack { get; } = new Stack<IUndoAction>();
     }
@@ -95,6 +98,18 @@ namespace Maktabtuch
         public string Background { get; set; } = "White";
         public string Ink { get; set; } = "";
         public List<MktText> Texts { get; set; } = new List<MktText>();
+        public List<MktImage> Images { get; set; } = new List<MktImage>();
+        public string? Pdf { get; set; }
+        public int PdfPage { get; set; }
+    }
+
+    public class MktImage
+    {
+        public double X { get; set; }
+        public double Y { get; set; }
+        public double W { get; set; }
+        public double H { get; set; }
+        public string Data { get; set; } = "";
     }
 
     public class MktText
@@ -116,7 +131,7 @@ namespace Maktabtuch
             var file = new MktFile();
             foreach (var p in pages)
             {
-                var mp = new MktPage { Background = p.Background.ToString() };
+                var mp = new MktPage { Background = p.Background.ToString(), Pdf = p.PdfPath, PdfPage = p.PdfPage };
                 if (p.Strokes.Count > 0)
                 using (var ms = new MemoryStream())
                 {
@@ -136,6 +151,18 @@ namespace Maktabtuch
                         Size = tb.FontSize
                     });
                 }
+                foreach (var img in p.Elements.OfType<Image>())
+                {
+                    if (img.Tag is not byte[] bytes) continue;
+                    mp.Images.Add(new MktImage
+                    {
+                        X = InkCanvas.GetLeft(img),
+                        Y = InkCanvas.GetTop(img),
+                        W = img.Width,
+                        H = img.Height,
+                        Data = Convert.ToBase64String(bytes)
+                    });
+                }
                 file.Pages.Add(mp);
             }
             var tmp = path + ".tmp";
@@ -143,7 +170,7 @@ namespace Maktabtuch
             File.Move(tmp, path, true);
         }
 
-        public static List<BoardPage> Load(string path, Func<MktText, TextBox> makeText)
+        public static List<BoardPage> Load(string path, Func<MktText, TextBox> makeText, Func<MktImage, Image?> makeImage)
         {
             var file = JsonSerializer.Deserialize<MktFile>(File.ReadAllText(path), Json)
                        ?? throw new InvalidDataException("empty file");
@@ -153,11 +180,15 @@ namespace Maktabtuch
             {
                 var page = new BoardPage();
                 if (Enum.TryParse<BoardBackground>(mp.Background, out var bg)) page.Background = bg;
+                page.PdfPath = mp.Pdf;
+                page.PdfPage = mp.PdfPage;
                 if (!string.IsNullOrEmpty(mp.Ink))
                 {
                     using var ms = new MemoryStream(Convert.FromBase64String(mp.Ink));
                     page.Strokes = new StrokeCollection(ms);
                 }
+                foreach (var im in mp.Images)
+                    if (makeImage(im) is Image image) page.Elements.Add(image);
                 foreach (var t in mp.Texts) page.Elements.Add(makeText(t));
                 pages.Add(page);
             }

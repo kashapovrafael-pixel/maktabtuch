@@ -12,7 +12,7 @@ jobs:
   build:
     runs-on: windows-latest
     env:
-      APP_VERSION: 0.1.${{ github.run_number }}
+      APP_VERSION: 0.2.${{ github.run_number }}
       # Подпись включается сама, когда в Settings → Secrets добавлены данные SSL.com eSigner
       SIGNING_ENABLED: ${{ secrets.ES_USERNAME != '' }}
     steps:

@@ -24,8 +24,8 @@ ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=admin
 PrivilegesRequiredOverridesAllowed=dialog
 ChangesAssociations=yes
-; Windows 10 (1607) и новее
-MinVersion=10.0.14393
+; Windows 10 (1809) и новее
+MinVersion=10.0.17763
 
 [Languages]
 Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"

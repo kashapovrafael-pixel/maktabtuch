@@ -7,46 +7,66 @@
         WindowState="Maximized"
         Background="#20242B"
         UseLayoutRounding="True">
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
+    <Grid x:Name="RootGrid">
+        <DockPanel x:Name="Root" LastChildFill="True">
 
-        <!-- Доска -->
-        <Grid x:Name="BoardHost" ClipToBounds="True">
-            <Border x:Name="BoardBg" Background="White"/>
-            <InkCanvas x:Name="Ink"
-                       Background="Transparent"
-                       Stylus.IsPressAndHoldEnabled="False"
-                       Stylus.IsFlicksEnabled="False"
-                       Stylus.IsTapFeedbackEnabled="False"
-                       Stylus.IsTouchFeedbackEnabled="False"/>
-            <Canvas x:Name="Overlay" IsHitTestVisible="False">
-                <Path x:Name="PreviewPath" StrokeThickness="4" Stroke="Black"
-                      StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-            </Canvas>
-
-            <!-- Всплывающее уведомление -->
-            <Border x:Name="Toast" Visibility="Collapsed" IsHitTestVisible="False"
-                    HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,24,0,0"
-                    Background="#E6202430" CornerRadius="12" Padding="24,12">
-                <TextBlock x:Name="ToastText" Foreground="White" FontSize="22"/>
+            <!-- Панель инструментов: можно перетащить к любому краю -->
+            <Border x:Name="ToolbarBorder" DockPanel.Dock="Bottom" Background="#20242B"
+                    BorderBrush="#343A46" BorderThickness="0,1,0,0" Padding="6">
+                <WrapPanel x:Name="Bar" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
-        </Grid>
 
-        <!-- Панель инструментов -->
-        <Border Grid.Row="1" Background="#20242B" BorderBrush="#343A46" BorderThickness="0,1,0,0" Padding="8,6">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel x:Name="LeftBar" Orientation="Horizontal"/>
-                <StackPanel x:Name="CenterBar" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"/>
-                <StackPanel x:Name="RightBar" Grid.Column="2" Orientation="Horizontal"/>
+            <!-- Доска -->
+            <Grid x:Name="BoardHost" ClipToBounds="True">
+                <Border x:Name="BoardBg" Background="White"/>
+                <Image x:Name="PageImage" Stretch="Uniform" IsHitTestVisible="False"
+                       RenderOptions.BitmapScalingMode="HighQuality"/>
+                <InkCanvas x:Name="Ink"
+                           Background="Transparent"
+                           Stylus.IsPressAndHoldEnabled="False"
+                           Stylus.IsFlicksEnabled="False"
+                           Stylus.IsTapFeedbackEnabled="False"
+                           Stylus.IsTouchFeedbackEnabled="False"/>
+                <Canvas x:Name="Overlay" IsHitTestVisible="False">
+                    <Path x:Name="PreviewPath" StrokeThickness="4" Stroke="Black"
+                          StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                </Canvas>
+
+                <!-- Шторка -->
+                <Grid x:Name="Curtain" Visibility="Collapsed" VerticalAlignment="Top" Height="400">
+                    <Border Background="#2B3442"/>
+                    <Border x:Name="CurtainHandle" VerticalAlignment="Bottom" Height="56" Background="#3A4658" Cursor="SizeNS">
+                        <Grid>
+                            <Border Width="120" Height="8" CornerRadius="4" Background="#8A97AA" HorizontalAlignment="Center"/>
+                            <Button x:Name="CurtainClose" Style="{StaticResource ToolButton}" HorizontalAlignment="Right"
+                                    Height="48" MinWidth="48" Margin="0,0,8,0">
+                                <TextBlock Text="&#xE711;" FontFamily="{StaticResource IconFont}" FontSize="22"/>
+                            </Button>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- Таймер -->
+                <Border x:Name="TimerPanel" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top"
+                        Margin="0,16,16,0" Background="#E6202430" CornerRadius="16" Padding="16,10">
+                    <StackPanel>
+                        <TextBlock x:Name="TimerText" Text="05:00" Foreground="White" FontSize="72" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" FontFamily="Segoe UI"/>
+                        <StackPanel x:Name="TimerButtons" Orientation="Horizontal" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Всплывающее уведомление -->
+                <Border x:Name="Toast" Visibility="Collapsed" IsHitTestVisible="False"
+                        HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,24,0,0"
+                        Background="#E6202430" CornerRadius="12" Padding="24,12">
+                    <TextBlock x:Name="ToastText" Foreground="White" FontSize="22"/>
+                </Border>
             </Grid>
-        </Border>
+        </DockPanel>
+
+        <!-- Подсветка края при перетаскивании панели -->
+        <Border x:Name="DockHint" Visibility="Collapsed" IsHitTestVisible="False"
+                Background="#661665C0" BorderBrush="#1665C0" BorderThickness="3"/>
     </Grid>
 </Window>

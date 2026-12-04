@@ -12,7 +12,7 @@ namespace Maktabtuch
 
         private void OnStartup(object sender, StartupEventArgs e)
         {
-            Loc.Lang = Settings.Load().Lang;
+            Loc.Lang = Settings.Current.Lang;
             var win = new MainWindow();
             win.Show();
             if (e.Args.Length > 0 && File.Exists(e.Args[0])) win.OpenFile(e.Args[0]);
@@ -33,18 +33,35 @@ namespace Maktabtuch
 
     public class Settings
     {
+        public static Settings Current { get; } = Load();
+
         public string Lang { get; set; } = "ru";
+        /// <summary>Край экрана для панели инструментов: Bottom, Top, Left, Right.</summary>
+        public string Dock { get; set; } = "Bottom";
+        /// <summary>Адрес списка учебников (JSON). Пусто — только встроенный список.</summary>
+        public string CatalogUrl { get; set; } = "";
 
         private static string FilePath => Path.Combine(App.SettingsDir, "settings.txt");
 
-        public static Settings Load()
+        private static Settings Load()
         {
             var s = new Settings();
             try
             {
                 if (File.Exists(FilePath))
                     foreach (var line in File.ReadAllLines(FilePath))
-                        if (line.StartsWith("lang=")) s.Lang = line.Substring(5).Trim() == "uz" ? "uz" : "ru";
+                    {
+                        int eq = line.IndexOf('=');
+                        if (eq <= 0) continue;
+                        var key = line.Substring(0, eq).Trim();
+                        var val = line.Substring(eq + 1).Trim();
+                        switch (key)
+                        {
+                            case "lang": s.Lang = val == "uz" ? "uz" : "ru"; break;
+                            case "dock": s.Dock = val; break;
+                            case "catalogUrl": s.CatalogUrl = val; break;
+                        }
+                    }
             }
             catch { /* настройки по умолчанию */ }
             return s;
@@ -55,7 +72,7 @@ namespace Maktabtuch
             try
             {
                 Directory.CreateDirectory(App.SettingsDir);
-                File.WriteAllText(FilePath, "lang=" + Lang + "\n");
+                File.WriteAllText(FilePath, $"lang={Lang}\ndock={Dock}\ncatalogUrl={CatalogUrl}\n");
             }
             catch { /* не критично */ }
         }

@@ -50,6 +50,7 @@ namespace Maktabtuch
         // ---------- Кнопки ----------
         private readonly Dictionary<Button, string> _labelKeys = new();
         private readonly Dictionary<Tool, Button> _toolButtons = new();
+        private Button _menuBtn = null!, _toolsBtn = null!;
         private Button _undoBtn = null!, _redoBtn = null!, _deleteBtn = null!, _colorBtn = null!, _fullBtn = null!, _shapeBtn = null!;
         private TextBlock _pageLabel = null!;
         private Ellipse _colorSwatch = null!;
@@ -86,9 +87,18 @@ namespace Maktabtuch
             Ink.SelectionMoved += (_, _) => MarkDirty();
             Ink.SelectionResized += (_, _) => MarkDirty();
 
+            ApplyDock(Settings.Current.Dock);
+            InitCurtain();
+            InitTimer();
+
             _toastTimer.Tick += (_, _) => { Toast.Visibility = Visibility.Collapsed; _toastTimer.Stop(); };
 
             KeyDown += OnKeyDown;
+            BoardHost.SizeChanged += (_, e) =>
+            {
+                if (Math.Abs(e.NewSize.Height - e.PreviousSize.Height) > 80 && _pages[_current].PdfPath != null)
+                    RenderPageImage(_pages[_current]);
+            };
             Closing += OnClosing;
 
             LoadPage(0);
@@ -132,16 +142,29 @@ namespace Maktabtuch
 
         private static TextBlock LabelOf(Button b) => (TextBlock)((StackPanel)b.Content).Children[1];
 
-        private Border Separator() => new()
+        private readonly List<Border> _separators = new();
+
+        private Border Separator()
         {
-            Width = 1,
-            Margin = new Thickness(8, 10, 8, 10),
-            Background = new SolidColorBrush(Color.FromRgb(0x3A, 0x42, 0x50))
-        };
+            var b = new Border { Background = new SolidColorBrush(Color.FromRgb(0x3A, 0x42, 0x50)) };
+            _separators.Add(b);
+            SizeSeparator(b);
+            return b;
+        }
+
+        private void SizeSeparator(Border b)
+        {
+            bool vertical = Bar.Orientation == Orientation.Vertical;
+            b.Width = vertical ? 60 : 1;
+            b.Height = vertical ? 1 : 56;
+            b.Margin = vertical ? new Thickness(10, 6, 10, 6) : new Thickness(6, 10, 6, 10);
+        }
 
         private void BuildToolbar()
         {
-            LeftBar.Children.Add(MakeButton("", "menu", ShowMainMenu));
+            Bar.Children.Add(MakeGrip());
+            _menuBtn = MakeButton("\uE700", "menu", ShowMainMenu);
+            Bar.Children.Add(_menuBtn);
 
             var tools = new (Tool tool, string glyph, string key)[]
             {
@@ -155,7 +178,7 @@ namespace Maktabtuch
                 var t = tool;
                 var b = MakeButton(glyph, key, () => OnToolClicked(t));
                 _toolButtons[t] = b;
-                CenterBar.Children.Add(b);
+                Bar.Children.Add(b);
             }
 
             var shapeIcon = new Path
@@ -169,7 +192,7 @@ namespace Maktabtuch
             };
             _shapeBtn = MakeButton("", "shapes", () => OnToolClicked(Tool.Shape), shapeIcon);
             _toolButtons[Tool.Shape] = _shapeBtn;
-            CenterBar.Children.Add(_shapeBtn);
+            Bar.Children.Add(_shapeBtn);
 
             var textIcon = new TextBlock
             {
@@ -182,9 +205,9 @@ namespace Maktabtuch
             };
             var textBtn = MakeButton("", "text", () => OnToolClicked(Tool.Text), textIcon);
             _toolButtons[Tool.Text] = textBtn;
-            CenterBar.Children.Add(textBtn);
+            Bar.Children.Add(textBtn);
 
-            CenterBar.Children.Add(Separator());
+            Bar.Children.Add(Separator());
 
             _colorSwatch = new Ellipse
             {
@@ -194,21 +217,26 @@ namespace Maktabtuch
                 HorizontalAlignment = HorizontalAlignment.Center
             };
             _colorBtn = MakeButton("", "color", ShowColorPopup, _colorSwatch);
-            CenterBar.Children.Add(_colorBtn);
+            Bar.Children.Add(_colorBtn);
 
             _deleteBtn = MakeButton("", "delete", DeleteSelection);
-            CenterBar.Children.Add(_deleteBtn);
+            Bar.Children.Add(_deleteBtn);
 
-            CenterBar.Children.Add(Separator());
+            Bar.Children.Add(Separator());
 
             _undoBtn = MakeButton("", "undo", Undo);
             _redoBtn = MakeButton("", "redo", Redo);
-            CenterBar.Children.Add(_undoBtn);
-            CenterBar.Children.Add(_redoBtn);
-            CenterBar.Children.Add(MakeButton("", "clear", ClearPage));
+            Bar.Children.Add(_undoBtn);
+            Bar.Children.Add(_redoBtn);
+            Bar.Children.Add(MakeButton("\uE894", "clear", ClearPage));
+
+            Bar.Children.Add(Separator());
+            _toolsBtn = MakeButton("\uE90F", "tools", ShowToolsMenu);
+            Bar.Children.Add(_toolsBtn);
+            Bar.Children.Add(MakeButton("\uE82D", "books", ShowBooks));
 
             // Страницы
-            RightBar.Children.Add(MakeButton("", "", () => GoToPage(_current - 1)));
+            Bar.Children.Add(MakeButton("", "", () => GoToPage(_current - 1)));
             _pageLabel = new TextBlock
             {
                 Foreground = new SolidColorBrush(Color.FromRgb(0xE8, 0xEC, 0xF2)),
@@ -217,12 +245,14 @@ namespace Maktabtuch
                 MinWidth = 90,
                 TextAlignment = TextAlignment.Center
             };
-            RightBar.Children.Add(_pageLabel);
-            RightBar.Children.Add(MakeButton("", "", () => GoToPage(_current + 1)));
-            RightBar.Children.Add(MakeButton("", "addPage", AddPage));
-            RightBar.Children.Add(Separator());
+            var pageBtn = new Button { Style = (Style)FindResource("ToolButton"), Content = _pageLabel, MinWidth = 96 };
+            pageBtn.Click += (_, _) => AskPageNumber();
+            Bar.Children.Add(pageBtn);
+            Bar.Children.Add(MakeButton("", "", () => GoToPage(_current + 1)));
+            Bar.Children.Add(MakeButton("", "addPage", AddPage));
+            Bar.Children.Add(Separator());
             _fullBtn = MakeButton("", "fullscreen", ToggleFullscreen);
-            RightBar.Children.Add(_fullBtn);
+            Bar.Children.Add(_fullBtn);
         }
 
         private void ApplyLanguage()
@@ -349,11 +379,10 @@ namespace Maktabtuch
             var popup = new Popup
             {
                 PlacementTarget = target,
-                Placement = PlacementMode.Top,
+                Placement = PopupPlacement,
                 StaysOpen = false,
                 AllowsTransparency = true,
                 PopupAnimation = PopupAnimation.Fade,
-                VerticalOffset = -8,
                 Child = new Border
                 {
                     Background = new SolidColorBrush(Color.FromRgb(0x2A, 0x2F, 0x38)),
@@ -525,6 +554,7 @@ namespace Maktabtuch
 
             Item("", "new", NewLesson);
             Item("", "open", OpenWithDialog);
+            Item("\uEA90", "openPdf", OpenOwnPdf);
             Item("", "save", () => Save(false));
             Item("", "saveAs", () => Save(true));
             Item("", "export", ExportPng);
@@ -556,12 +586,11 @@ namespace Maktabtuch
 
             popup = new Popup
             {
-                PlacementTarget = LeftBar,
-                Placement = PlacementMode.Top,
+                PlacementTarget = _menuBtn,
+                Placement = PopupPlacement,
                 StaysOpen = false,
                 AllowsTransparency = true,
                 PopupAnimation = PopupAnimation.Fade,
-                VerticalOffset = -8,
                 Child = new Border
                 {
                     Background = new SolidColorBrush(Color.FromRgb(0x2A, 0x2F, 0x38)),
@@ -912,6 +941,7 @@ namespace Maktabtuch
             page.Strokes.StrokesChanged += Strokes_Changed;
             foreach (var el in page.Elements) Ink.Children.Add(el);
             BoardBg.Background = BackgroundBrush(page.Background);
+            RenderPageImage(page);
             UpdatePageLabel();
             UpdateButtons();
         }
@@ -997,7 +1027,7 @@ namespace Maktabtuch
         {
             try
             {
-                var pages = BoardFile.Load(path, MakeTextBox);
+                var pages = BoardFile.Load(path, MakeTextBox, MakeImage);
                 ResetDocument(pages, path);
             }
             catch (Exception ex)
@@ -1103,7 +1133,8 @@ namespace Maktabtuch
         private void ToggleLanguage()
         {
             Loc.Lang = Loc.Lang == "ru" ? "uz" : "ru";
-            new Settings { Lang = Loc.Lang }.Save();
+            Settings.Current.Lang = Loc.Lang;
+            Settings.Current.Save();
             ApplyLanguage();
         }
 
