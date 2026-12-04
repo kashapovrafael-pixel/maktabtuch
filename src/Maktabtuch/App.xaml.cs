@@ -12,6 +12,12 @@ namespace Maktabtuch
 
         private void OnStartup(object sender, StartupEventArgs e)
         {
+            if (e.Args.Length == 2 && e.Args[0] == "--render-models")
+            {
+                ThreeD.ModelPreview.RenderAll(e.Args[1]);
+                Shutdown();
+                return;
+            }
             Loc.Lang = Settings.Current.Lang;
             var win = new MainWindow();
             win.Show();

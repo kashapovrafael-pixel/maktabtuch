@@ -7,13 +7,13 @@ using System.Windows.Media.Media3D;
 
 namespace Maktabtuch.ThreeD
 {
-    public record ModelInfo(string Key, string Category, Func<Model3DGroup> Build);
+    public record ModelInfo(string Key, string Category, Func<Model3DGroup> Build, string? File = null);
 
     /// <summary>
     /// Встроенная библиотека 3D-моделей, построенных программно: геометрические тела,
     /// молекулы, кристалл, атом и Солнечная система. Ничего не скачивается и не весит.
     /// </summary>
-    public static class Shapes3D
+    public static partial class Shapes3D
     {
         public static readonly List<ModelInfo> Library = new()
         {
@@ -42,10 +42,49 @@ namespace Maktabtuch.ThreeD
                 ("H", 0.25, 1.1, 0.85), ("H", 0.25, 1.1, -0.85)
             }, new[] { (0, 1), (1, 2), (2, 3), (0, 4), (0, 5), (0, 6), (1, 7), (1, 8) })),
             new("mNaCl", "catChemistry", NaCl),
+            new("mBenzene", "catChemistry", Benzene),
+            new("mDiamond", "catChemistry", Diamond),
+            new("mGraphite", "catChemistry", Graphite),
+
+            new("mDNA", "catBiology", Dna),
+            new("mAnimalCell", "catBiology", AnimalCell),
+            new("mPlantCell", "catBiology", PlantCell),
+            new("mVirus", "catBiology", Virus),
+            new("mNeuron", "catBiology", Neuron),
+            new("mBlood", "catBiology", RedBloodCells),
+
+            new("mEye", "catAnatomy", Eye),
+            new("mTooth", "catAnatomy", Tooth),
+
+            new("mEarthLayers", "catGeography", EarthLayers),
 
             new("mAtom", "catAstronomy", Atom),
             new("mSolar", "catAstronomy", SolarSystem),
         };
+
+        /// <summary>Папка «Мои модели»: Документы\Maktabtuch\3D. Подпапки становятся разделами библиотеки.</summary>
+        public static string UserDir => System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Maktabtuch", "3D");
+
+        /// <summary>Свои модели учителя (.glb, .gltf) из папки «Мои модели».</summary>
+        public static List<ModelInfo> UserModels()
+        {
+            var list = new List<ModelInfo>();
+            try
+            {
+                if (!System.IO.Directory.Exists(UserDir)) return list;
+                foreach (var f in System.IO.Directory.EnumerateFiles(UserDir, "*.*", System.IO.SearchOption.AllDirectories)
+                             .Where(f => f.EndsWith(".glb", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".gltf", StringComparison.OrdinalIgnoreCase))
+                             .OrderBy(f => f, StringComparer.CurrentCultureIgnoreCase))
+                {
+                    var dir = System.IO.Path.GetDirectoryName(f) ?? "";
+                    var cat = string.Equals(dir.TrimEnd('\\', '/'), UserDir.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase) ? "catMyModels" : System.IO.Path.GetFileName(dir);
+                    var path = f;
+                    list.Add(new ModelInfo(System.IO.Path.GetFileNameWithoutExtension(f), cat, () => GlbLoader.Load(path), path));
+                }
+            }
+            catch { /* папка недоступна — показываем только встроенные модели */ }
+            return list;
+        }
 
         // ---------------- материалы ----------------
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -38,6 +39,8 @@ namespace Maktabtuch.ThreeD
         private Button _spinBtn = null!;
         private readonly StackPanel _list = new();
         private string? _selectedKey;
+        private Button _addBtn = null!;
+        private List<ModelInfo> _userModels = new();
 
         public Model3DWindow()
         {
@@ -81,6 +84,11 @@ namespace Maktabtuch.ThreeD
             openGlb.Margin = new Thickness(0, 10, 0, 0);
             DockPanel.SetDock(openGlb, Dock.Bottom);
             left.Children.Add(openGlb);
+            _addBtn = Btn("\uE710", Loc.T("addToLibrary"), AddToLibrary);
+            _addBtn.Margin = new Thickness(0, 10, 0, 0);
+            _addBtn.Visibility = Visibility.Collapsed;
+            DockPanel.SetDock(_addBtn, Dock.Bottom);
+            left.Children.Add(_addBtn);
             left.Children.Add(new ScrollViewer { Content = _list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, PanningMode = PanningMode.VerticalOnly });
             DockPanel.SetDock(left, Dock.Left);
             root.Children.Add(left);
@@ -143,7 +151,8 @@ namespace Maktabtuch.ThreeD
         private void BuildList()
         {
             _list.Children.Clear();
-            foreach (var group in Shapes3D.Library.GroupBy(m => m.Category))
+            _userModels = Shapes3D.UserModels();
+            foreach (var group in Shapes3D.Library.Concat(_userModels).GroupBy(m => m.Category))
             {
                 _list.Children.Add(new TextBlock { Text = Loc.T(group.Key), Foreground = Muted, FontSize = 17, Margin = new Thickness(4, 10, 0, 6) });
                 foreach (var m in group)
@@ -161,7 +170,21 @@ namespace Maktabtuch.ThreeD
         {
             _selectedKey = m.Key;
             _glb = null;
-            SetModel(m.Build(), Loc.T(m.Key));
+            if (m.File != null)
+            {
+                try
+                {
+                    _glb = GlbLoader.ToGlbBytes(m.File);
+                    SetModel(GlbLoader.LoadGlb(_glb), m.Key);
+                }
+                catch (Exception ex)
+                {
+                    Dialog.Info(this, Loc.T("openError") + "\n" + ex.Message);
+                    return;
+                }
+            }
+            else SetModel(m.Build(), Loc.T(m.Key));
+            _addBtn.Visibility = Visibility.Collapsed;
             BuildList();
         }
 
@@ -231,6 +254,7 @@ namespace Maktabtuch.ThreeD
                 _selectedKey = null;
                 SetModel(model, Path.GetFileNameWithoutExtension(dlg.FileName));
                 BuildList();
+                _addBtn.Visibility = Visibility.Visible;
             }
             catch (Exception ex)
             {
@@ -239,6 +263,29 @@ namespace Maktabtuch.ThreeD
             finally
             {
                 Cursor = null;
+            }
+        }
+
+        /// <summary>Копирует открытую модель в «Мои модели», чтобы она всегда была в списке.</summary>
+        private void AddToLibrary()
+        {
+            if (_glb == null) return;
+            try
+            {
+                Directory.CreateDirectory(Shapes3D.UserDir);
+                var name = string.Concat(_title.Text.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+                if (string.IsNullOrWhiteSpace(name)) name = "model";
+                var path = Path.Combine(Shapes3D.UserDir, name + ".glb");
+                for (int i = 2; File.Exists(path); i++) path = Path.Combine(Shapes3D.UserDir, $"{name} {i}.glb");
+                File.WriteAllBytes(path, _glb);
+                _selectedKey = Path.GetFileNameWithoutExtension(path);
+                _addBtn.Visibility = Visibility.Collapsed;
+                BuildList();
+                Dialog.Info(this, Loc.T("addedToLibrary"));
+            }
+            catch (Exception ex)
+            {
+                Dialog.Info(this, Loc.T("saveError") + "\n" + ex.Message);
             }
         }
 

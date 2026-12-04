@@ -30,6 +30,19 @@ jobs:
           -p:Version=${{ env.APP_VERSION }}
           -o publish
 
+      - name: Render 3D model previews
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          Start-Process -FilePath publish\Maktabtuch.exe -ArgumentList "--render-models", "$pwd\previews" -Wait
+          Get-ChildItem previews
+
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: model-previews
+          path: previews
+
       - name: Sign app (SSL.com eSigner)
         if: env.SIGNING_ENABLED == 'true'
         uses: sslcom/esigner-codesign@develop

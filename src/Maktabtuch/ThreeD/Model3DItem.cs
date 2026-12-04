@@ -167,7 +167,7 @@ namespace Maktabtuch.ThreeD
             grip.MouseLeftButtonUp += (_, _) => { if (_resizeLast != null) Changed?.Invoke(); _resizeLast = null; grip.ReleaseMouseCapture(); };
         }
 
-        private static Model3DGroup Normalize(Model3DGroup model)
+        internal static Model3DGroup Normalize(Model3DGroup model)
         {
             var b = model.Bounds;
             if (b.IsEmpty) return model;
@@ -250,6 +250,42 @@ namespace Maktabtuch.ThreeD
             catch
             {
                 return null;
+            }
+        }
+    }
+
+    /// <summary>Снимки всех встроенных моделей в PNG (для проверки на сборочном сервере: --render-models папка).</summary>
+    public static class ModelPreview
+    {
+        public static void RenderAll(string dir)
+        {
+            Directory.CreateDirectory(dir);
+            foreach (var m in Shapes3D.Library)
+            {
+                const int size = 480;
+                var lights = new Model3DGroup();
+                lights.Children.Add(new AmbientLight(Color.FromRgb(0x60, 0x60, 0x68)));
+                lights.Children.Add(new DirectionalLight(Color.FromRgb(0xD0, 0xD0, 0xD0), new Vector3D(-1, -1, -2)));
+                lights.Children.Add(new DirectionalLight(Color.FromRgb(0x50, 0x50, 0x58), new Vector3D(1, 0.5, 1)));
+                var rot = new Transform3DGroup();
+                rot.Children.Add(new RotateTransform3D(new AxisAngleRotation3D(new Vector3D(0, 1, 0), 25)));
+                rot.Children.Add(new RotateTransform3D(new AxisAngleRotation3D(new Vector3D(1, 0, 0), 15)));
+                var vp = new Viewport3DVisual
+                {
+                    Viewport = new Rect(0, 0, size, size),
+                    Camera = new PerspectiveCamera(new Point3D(0, 0, 4), new Vector3D(0, 0, -4), new Vector3D(0, 1, 0), 40)
+                };
+                vp.Children.Add(new ModelVisual3D { Content = lights });
+                vp.Children.Add(new ModelVisual3D { Content = Model3DItem.Normalize(m.Build()), Transform = rot });
+                var bg = new DrawingVisual();
+                using (var dc = bg.RenderOpen()) dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(0x2A, 0x30, 0x3A)), null, new Rect(0, 0, size, size));
+                var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(size, size, 96, 96, PixelFormats.Pbgra32);
+                rtb.Render(bg);
+                rtb.Render(vp);
+                var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(rtb));
+                using var fs = File.Create(Path.Combine(dir, m.Key + ".png"));
+                enc.Save(fs);
             }
         }
     }
