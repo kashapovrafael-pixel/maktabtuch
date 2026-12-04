@@ -78,6 +78,7 @@ namespace Maktabtuch
             var actions = new WrapPanel { Margin = new Thickness(0, 4, 0, 8) };
             actions.Children.Add(Btn("", Loc.T("openPdf"), () => { OpenOwnPdfRequested = true; Close(); }));
             actions.Children.Add(Btn("", Loc.T("addByLink"), AddByLink));
+            actions.Children.Add(Btn("\uE774", Loc.T("natlib"), OpenNatlib));
             if (!string.IsNullOrWhiteSpace(Settings.Current.CatalogUrl))
                 actions.Children.Add(Btn("", Loc.T("refresh"), Refresh));
             DockPanel.SetDock(actions, Dock.Top);
@@ -199,6 +200,22 @@ namespace Maktabtuch
             panel.Children.Add(row);
 
             return new Border { Width = 300, Margin = new Thickness(8), Padding = new Thickness(16), CornerRadius = new CornerRadius(14), Background = Card, Child = panel };
+        }
+
+        public const string NatlibUrl = "https://qr.natlib.uz/book/get/46?lang=ru";
+
+        /// <summary>Открывает электронные учебники Национальной библиотеки в браузере. Скачанный PDF открывается кнопкой «Открыть свой PDF».</summary>
+        private void OpenNatlib()
+        {
+            try
+            {
+                var url = NatlibUrl;
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                Dialog.Info(this, ex.Message);
+            }
         }
 
         private async void Refresh()

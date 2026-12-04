@@ -39,6 +39,7 @@ namespace Maktabtuch
             ["notPdf"] = ("По ссылке не PDF-файл.", "Havolada PDF fayl emas."),
             ["close"] = ("Закрыть", "Yopish"),
             ["ok"] = ("OK", "OK"),
+            ["natlib"] = ("Учебники Нацбиблиотеки", "Milliy kutubxona darsliklari"),
             ["menu"] = ("Меню", "Menyu"),
             ["select"] = ("Выбор", "Tanlash"),
             ["pen"] = ("Ручка", "Ruchka"),
