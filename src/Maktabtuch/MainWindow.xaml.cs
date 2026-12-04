@@ -88,6 +88,7 @@ namespace Maktabtuch
             Ink.SelectionResized += (_, _) => MarkDirty();
 
             ApplyDock(Settings.Current.Dock);
+            ApplyIconSize();
             InitCurtain();
             InitTimer();
             InitAutosave();
@@ -598,6 +599,23 @@ namespace Maktabtuch
                 langRow.Children.Add(lb);
             }
             root.Children.Add(langRow);
+
+            root.Children.Add(PopupHeader(Loc.T("iconSize")));
+            var sizeRow = new WrapPanel();
+            foreach (var (code, key) in new[] { ("S", "sizeS"), ("M", "sizeM"), ("L", "sizeL") })
+            {
+                var c = code;
+                var sb = new Button { Style = (Style)FindResource("ToolButton"), Height = 52, MinWidth = 96, Margin = new Thickness(0, 0, 6, 6), Tag = Settings.Current.IconSize == c ? "on" : null, Content = new TextBlock { Text = Loc.T(key), FontSize = 17 } };
+                sb.Click += (_, _) =>
+                {
+                    popup!.IsOpen = false;
+                    Settings.Current.IconSize = c;
+                    Settings.Current.Save();
+                    ApplyIconSize();
+                };
+                sizeRow.Children.Add(sb);
+            }
+            root.Children.Add(sizeRow);
             Item("", "delPage", DeletePage);
             Item("", "about", ShowAbout);
             Item("", "exit", Close);
@@ -1179,6 +1197,14 @@ namespace Maktabtuch
             }
             ((TextBlock)((StackPanel)_fullBtn.Content).Children[0]).Text = _fullscreen ? "" : "";
             LabelOf(_fullBtn).Text = Loc.T(_fullscreen ? "window" : "fullscreen");
+        }
+
+        /// <summary>Масштаб панели инструментов: мелкие значки остаются достаточно большими для пальца.</summary>
+        private void ApplyIconSize()
+        {
+            double k = Settings.Current.IconSize switch { "S" => 0.62, "L" => 1.0, _ => 0.78 };
+            Bar.LayoutTransform = new ScaleTransform(k, k);
+            ToolbarBorder.Padding = new Thickness(6 * k);
         }
 
         private void SetLanguage(string lang)

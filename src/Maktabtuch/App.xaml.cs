@@ -41,6 +41,8 @@ namespace Maktabtuch
         public string Dock { get; set; } = "Bottom";
         /// <summary>Адрес списка учебников (JSON). Пусто — только встроенный список.</summary>
         public string CatalogUrl { get; set; } = "";
+        /// <summary>Размер панели инструментов: S, M, L.</summary>
+        public string IconSize { get; set; } = "M";
 
         private static string FilePath => Path.Combine(App.SettingsDir, "settings.txt");
 
@@ -61,6 +63,7 @@ namespace Maktabtuch
                             case "lang": s.Lang = val is "uz" or "en" ? val : "ru"; break;
                             case "dock": s.Dock = val; break;
                             case "catalogUrl": s.CatalogUrl = val; break;
+                            case "iconSize": s.IconSize = val is "S" or "L" ? val : "M"; break;
                         }
                     }
             }
@@ -73,7 +76,7 @@ namespace Maktabtuch
             try
             {
                 Directory.CreateDirectory(App.SettingsDir);
-                File.WriteAllText(FilePath, $"lang={Lang}\ndock={Dock}\ncatalogUrl={CatalogUrl}\n");
+                File.WriteAllText(FilePath, $"lang={Lang}\ndock={Dock}\ncatalogUrl={CatalogUrl}\niconSize={IconSize}\n");
             }
             catch { /* не критично */ }
         }
