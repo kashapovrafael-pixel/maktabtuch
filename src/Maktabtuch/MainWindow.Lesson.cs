@@ -60,7 +60,21 @@ namespace Maktabtuch
                 await Task.Delay(500);
                 SaveVisual((FrameworkElement)games.Content, Path.Combine(dir, $"game-{++gi}-{game}.png"));
             }
+            games.SetThemeForPreview("basket");
+            games.StartForPreview("gMath", 3);
+            await Task.Delay(400);
+            SaveVisual((FrameworkElement)games.Content, Path.Combine(dir, "game-basket.png"));
+            var custom = new Games.CustomGame { Id = "previewtest", Title = "Столицы", Template = "quiz", Text = Loc.T("gEx_quiz") + "\nСтолица Франции = Париж | Лион" };
+            games.StartCustomForPreview(custom, "race", 4);
+            await Task.Delay(400);
+            SaveVisual((FrameworkElement)games.Content, Path.Combine(dir, "game-race.png"));
+            Games.CustomGames.Delete(custom);
             games.Close();
+            var editor = new Games.GameEditorWindow(new Games.CustomGame { Template = "sort", Text = Loc.T("gEx_sort") }) { Owner = this };
+            editor.Show();
+            await Task.Delay(600);
+            SaveVisual((FrameworkElement)editor.Content, Path.Combine(dir, "game-editor.png"));
+            editor.Close();
             var mathWidget = WidgetFactory.MathExample(this);
             AddWidget(mathWidget.view, null);
 
@@ -102,6 +116,17 @@ namespace Maktabtuch
             if (onTop ? now == host.IndexOf(ToolsLayer) - 1 : now == host.IndexOf(Ink) - 1) return;
             host.Remove(ModelsLayer);
             host.Insert(onTop ? host.IndexOf(ToolsLayer) : host.IndexOf(Ink), ModelsLayer);
+        }
+
+        /// <summary>Открыт файл .mktgame (игра учителя): добавляем и показываем окно игр.</summary>
+        public void OpenGameFile(string path)
+        {
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                var w = new Games.GamesWindow { Owner = this };
+                w.Loaded += (_, _) => w.ImportFile(path);
+                w.ShowDialog();
+            }), DispatcherPriority.ApplicationIdle);
         }
 
         /// <summary>Открыт файл .mkttest (с флешки): добавляем тест и показываем окно тестов.</summary>

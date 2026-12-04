@@ -36,7 +36,9 @@ namespace Maktabtuch
                 return;
             }
             win.Show();
-            if (e.Args.Length > 0 && File.Exists(e.Args[0]) && e.Args[0].EndsWith(".mkttest", StringComparison.OrdinalIgnoreCase))
+            if (e.Args.Length > 0 && File.Exists(e.Args[0]) && e.Args[0].EndsWith(".mktgame", StringComparison.OrdinalIgnoreCase))
+                win.OpenGameFile(e.Args[0]);
+            else if (e.Args.Length > 0 && File.Exists(e.Args[0]) && e.Args[0].EndsWith(".mkttest", StringComparison.OrdinalIgnoreCase))
                 win.OpenTestFile(e.Args[0]);
             else if (e.Args.Length > 0 && File.Exists(e.Args[0])) win.OpenFile(e.Args[0]);
             else if (Autosave.Exists) win.RecoverAutosave();

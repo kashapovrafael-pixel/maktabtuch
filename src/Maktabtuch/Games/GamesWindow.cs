@@ -7,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using System.Windows.Media.Animation;
 using Maktabtuch.Quiz;
 using static Maktabtuch.Quiz.QuizWindow;
 
@@ -34,6 +35,11 @@ namespace Maktabtuch.Games
         };
 
         private string _game = "gMath";
+        private string _theme = "classic"; // classic, basket, race
+        private List<CustomGame> _custom = new();
+        private CustomGame? CurrentCustom => _game.StartsWith("custom:") ? _custom.FirstOrDefault(g => "custom:" + g.Id == _game) : null;
+        private string GameTitle => CurrentCustom?.Title ?? Loc.T(_game);
+        private int RaceTarget => Math.Max(5, _seconds / 6);
         private int _players = 2;
         private int _seconds = 60;
         private int _level = 1; // 1: 1–2 класс, 2: 3–4 класс
@@ -50,7 +56,7 @@ namespace Maktabtuch.Games
             Background = new SolidColorBrush(Color.FromRgb(0x1B, 0x1F, 0x27));
             Stylus.SetIsPressAndHoldEnabled(this, false);
             Loaded += (_, _) => FitToOwner(this);
-            Closed += (_, _) => _timer?.Stop();
+            Closed += (_, _) => { _timer?.Stop(); _anim?.Stop(); };
             KeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
             Content = _content;
             ShowSetup();
@@ -87,6 +93,7 @@ namespace Maktabtuch.Games
             Group(Loc.T("gPlayers"), Enumerable.Range(1, 4).Select(n => (n.ToString(), (Func<bool>)(() => _players == n), (Action)(() => _players = n))));
             Group(Loc.T("gTime"), new[] { 30, 60, 90 }.Select(s => ($"{s} " + Loc.T("gSec"), (Func<bool>)(() => _seconds == s), (Action)(() => _seconds = s))));
             Group(Loc.T("gLevel"), new[] { (1, "gLevel1"), (2, "gLevel2") }.Select(l => (Loc.T(l.Item2), (Func<bool>)(() => _level == l.Item1), (Action)(() => _level = l.Item1))));
+            Group(Loc.T("gTheme"), new[] { ("classic", "gThClassic"), ("basket", "gThBasket"), ("race", "gThRace") }.Select(t => (Loc.T(t.Item2), (Func<bool>)(() => _theme == t.Item1), (Action)(() => _theme = t.Item1))));
             var names = Btn("", Loc.T("gNames"), EditNames);
             names.Margin = new Thickness(12, 4, 6, 4);
             settings.Children.Add(names);
@@ -96,29 +103,46 @@ namespace Maktabtuch.Games
             DockPanel.SetDock(settings, Dock.Bottom);
             root.Children.Add(settings);
 
-            // Плитки игр
+            // Плитки встроенных игр и игр учителя
+            _custom = CustomGames.LoadAll();
+            if (_game.StartsWith("custom:") && CurrentCustom == null) _game = "gMath";
+            var list = new StackPanel();
             var tiles = new UniformGrid3();
-            foreach (var (key, glyph) in GameList)
+            foreach (var (key, glyph) in GameList) tiles.Add(Card(key, glyph, Loc.T(key), Loc.T(key + "Desc")));
+            list.Children.Add(tiles.Panel);
+            list.Children.Add(new TextBlock { Text = Loc.T("gMyGames"), Foreground = Fg, FontSize = 24, FontWeight = FontWeights.SemiBold, Margin = new Thickness(8, 14, 0, 4) });
+            var mine = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3 };
+            foreach (var g in _custom)
             {
-                var k = key;
-                bool sel = _game == k;
-                var card = new Border
-                {
-                    CornerRadius = new CornerRadius(18),
-                    Background = sel ? Accent : CardBg,
-                    Margin = new Thickness(8),
-                    Padding = new Thickness(20),
-                    Cursor = Cursors.Hand
-                };
-                var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-                sp.Children.Add(new TextBlock { Text = glyph, Foreground = Brushes.White, FontSize = 44, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center });
-                sp.Children.Add(new TextBlock { Text = Loc.T(k), Foreground = Brushes.White, FontSize = 26, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 4) });
-                sp.Children.Add(new TextBlock { Text = Loc.T(k + "Desc"), Foreground = sel ? Brushes.White : Muted, FontSize = 16, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center });
-                card.Child = sp;
-                OnTap(card, () => { _game = k; ShowSetup(); });
-                tiles.Add(card);
+                var glyph = CustomGames.Templates.FirstOrDefault(t => t.key == g.Template).glyph ?? "?";
+                mine.Children.Add(Card("custom:" + g.Id, glyph, g.Title, Loc.T("gT_" + g.Template)));
             }
-            root.Children.Add(tiles.Panel);
+            var create = Card("", "+", Loc.T("gCreate"), Loc.T("gCreateDesc"), () => EditCustom(new CustomGame()));
+            mine.Children.Add(create);
+            list.Children.Add(mine);
+            if (CurrentCustom is CustomGame cg)
+            {
+                var acts = new WrapPanel { Margin = new Thickness(8, 4, 0, 0) };
+                acts.Children.Add(Btn("\uE70F", Loc.T("gEdit"), () => EditCustom(cg)));
+                var save = Btn("\uE74E", Loc.T("saveTestFile"), () => ExportCustom(cg));
+                save.Margin = new Thickness(8, 0, 0, 0);
+                acts.Children.Add(save);
+                var del = Btn("\uE74D", Loc.T("delete"), () =>
+                {
+                    if (!Dialog.Confirm(this, Loc.T("delete") + " «" + cg.Title + "»?")) return;
+                    CustomGames.Delete(cg);
+                    _game = "gMath";
+                    ShowSetup();
+                });
+                del.Margin = new Thickness(8, 0, 0, 0);
+                acts.Children.Add(del);
+                list.Children.Add(acts);
+            }
+            var open = Btn("\uE8E5", Loc.T("gOpenFile"), ImportCustom);
+            open.Margin = new Thickness(8, 10, 0, 0);
+            open.HorizontalAlignment = HorizontalAlignment.Left;
+            list.Children.Add(open);
+            root.Children.Add(new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, PanningMode = PanningMode.VerticalOnly });
             SetScreen(root);
         }
 
@@ -129,6 +153,75 @@ namespace Maktabtuch.Games
             _players = players;
             StartGame();
         }
+
+        private Border Card(string key, string glyph, string title, string desc, Action? onTap = null)
+        {
+            bool sel = key.Length > 0 && _game == key;
+            var card = new Border
+            {
+                CornerRadius = new CornerRadius(18),
+                Background = sel ? Accent : CardBg,
+                Margin = new Thickness(8),
+                Padding = new Thickness(16),
+                Height = 170,
+                Cursor = Cursors.Hand
+            };
+            var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            sp.Children.Add(new TextBlock { Text = glyph, Foreground = Brushes.White, FontSize = 40, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center });
+            sp.Children.Add(new TextBlock { Text = title, Foreground = Brushes.White, FontSize = 24, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 6, 0, 4) });
+            sp.Children.Add(new TextBlock { Text = desc, Foreground = sel ? Brushes.White : Muted, FontSize = 16, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center });
+            card.Child = sp;
+            OnTap(card, onTap ?? (() => { _game = key; ShowSetup(); }));
+            return card;
+        }
+
+        private void EditCustom(CustomGame g)
+        {
+            var ed = new GameEditorWindow(g) { Owner = this };
+            ed.ShowDialog();
+            if (ed.Saved) _game = "custom:" + g.Id;
+            ShowSetup();
+        }
+
+        private void ExportCustom(CustomGame g)
+        {
+            var safe = string.Concat(g.Title.Select(c => System.IO.Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+            var dlg = new Microsoft.Win32.SaveFileDialog { Filter = Loc.T("gameFilter"), FileName = safe + ".mktgame" };
+            if (dlg.ShowDialog(this) != true) return;
+            try { CustomGames.Export(g, dlg.FileName); Dialog.Info(this, Loc.T("saved")); }
+            catch (Exception ex) { Dialog.Info(this, Loc.T("saveError") + "\n" + ex.Message); }
+        }
+
+        private void ImportCustom()
+        {
+            var dlg = new Microsoft.Win32.OpenFileDialog { Filter = Loc.T("gameFilter") };
+            if (dlg.ShowDialog(this) == true) ImportFile(dlg.FileName);
+        }
+
+        /// <summary>Добавляет игру из файла .mktgame и выбирает её.</summary>
+        public void ImportFile(string path)
+        {
+            try
+            {
+                var g = CustomGames.Import(path);
+                _game = "custom:" + g.Id;
+                ShowSetup();
+            }
+            catch (Exception ex) { Dialog.Info(this, Loc.T("openError") + "\n" + ex.Message); }
+        }
+
+        /// <summary>Для снимков на сборочном сервере: игра учителя в заданном оформлении.</summary>
+        public void StartCustomForPreview(CustomGame g, string theme, int players)
+        {
+            CustomGames.Save(g);
+            _custom = CustomGames.LoadAll();
+            _game = "custom:" + g.Id;
+            _theme = theme;
+            _players = players;
+            StartGame();
+        }
+
+        public void SetThemeForPreview(string theme) => _theme = theme;
 
         private void EditNames()
         {
@@ -163,18 +256,22 @@ namespace Maktabtuch.Games
             public Border Question = null!;
             public Grid Options = null!;
             public Border Root = null!;
+            public Canvas? Court;
+            public FrameworkElement? Car;
+            public double CarShown;
         }
 
         private void StartGame()
         {
             var zones = new List<Zone>();
+            _zones = zones;
             var root = new DockPanel();
             var top = new DockPanel { Margin = new Thickness(16, 10, 16, 6) };
             var stop = Btn("", Loc.T("gStop"), () => Finish(zones));
             DockPanel.SetDock(stop, Dock.Right);
             top.Children.Add(stop);
             var clock = new TextBlock { Foreground = Fg, FontSize = 40, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            var title = new TextBlock { Text = Loc.T(_game), Foreground = Muted, FontSize = 24, VerticalAlignment = VerticalAlignment.Center };
+            var title = new TextBlock { Text = GameTitle, Foreground = Muted, FontSize = 24, VerticalAlignment = VerticalAlignment.Center };
             DockPanel.SetDock(title, Dock.Left);
             top.Children.Add(title);
             top.Children.Add(clock);
@@ -195,6 +292,13 @@ namespace Maktabtuch.Games
                 head.Children.Add(new TextBlock { Text = PlayerName(i), Foreground = Brushes.White, FontSize = 26, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
                 DockPanel.SetDock(head, Dock.Top);
                 panel.Children.Add(head);
+                if (_theme == "basket")
+                {
+                    z.Court = MakeCourt(color);
+                    var vb = new Viewbox { Child = z.Court, Height = 120, Margin = new Thickness(0, 0, 0, 8) };
+                    DockPanel.SetDock(vb, Dock.Top);
+                    panel.Children.Add(vb);
+                }
                 z.Options = new Grid { Height = 300 };
                 DockPanel.SetDock(z.Options, Dock.Bottom);
                 panel.Children.Add(z.Options);
@@ -215,6 +319,12 @@ namespace Maktabtuch.Games
                 zones.Add(z);
                 NextTask(z);
             }
+            if (_theme == "race")
+            {
+                var track = MakeTrack(zones);
+                DockPanel.SetDock(track, Dock.Top);
+                root.Children.Add(track);
+            }
             root.Children.Add(grid);
             SetScreen(root);
 
@@ -234,7 +344,7 @@ namespace Maktabtuch.Games
 
         private void NextTask(Zone z)
         {
-            var t = GameTasks.Make(_game, _level, z.Rnd, Loc.Lang);
+            var t = CurrentCustom is CustomGame cg ? CustomGames.MakeTask(cg, z.Rnd) : GameTasks.Make(_game, _level, z.Rnd, Loc.Lang);
             z.Task = t;
             z.Locked = false;
             FrameworkElement q = t.Visual != null
@@ -286,8 +396,16 @@ namespace Maktabtuch.Games
             tile.Background = new SolidColorBrush(ok ? Color.FromRgb(0x43, 0xA0, 0x47) : Color.FromRgb(0xE5, 0x39, 0x35));
             if (ok)
             {
-                z.Score++;
+                z.Score += _theme == "basket" ? 2 : 1;
                 z.ScoreText.Text = z.Score.ToString();
+            }
+            if (z.Court != null) Throw(z.Court, ok);
+            if (_theme == "race" && ok && z.Score >= RaceTarget)
+            {
+                // Первый, кто проехал круг, выигрывает гонку
+                var fin = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
+                fin.Tick += (_, _) => { fin.Stop(); if (_timer != null && _timer.IsEnabled) Finish(_zones); };
+                fin.Start();
             }
             // После верного ответа — сразу следующее задание, после ошибки — короткая пауза
             var wait = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ok ? 250 : 900) };
@@ -295,9 +413,12 @@ namespace Maktabtuch.Games
             wait.Start();
         }
 
+        private List<Zone> _zones = new();
+
         private void Finish(List<Zone> zones)
         {
             _timer?.Stop();
+            _anim?.Stop();
             var root = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             root.Children.Add(new TextBlock { Text = Loc.T("gResults"), Foreground = Fg, FontSize = 44, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 20) });
             var medals = new[] { "🥇", "🥈", "🥉", "" };
@@ -336,6 +457,133 @@ namespace Maktabtuch.Games
             buttons.Children.Add(close);
             root.Children.Add(buttons);
             SetScreen(root);
+        }
+
+        // =====================================================================
+        //  Оформление: баскетбол и гонки
+        // =====================================================================
+
+        private DispatcherTimer? _anim;
+
+        /// <summary>Площадка с кольцом. Мяч бросается из левого нижнего угла.</summary>
+        private static Canvas MakeCourt(Color player)
+        {
+            var c = new Canvas { Width = 400, Height = 140, Background = new SolidColorBrush(Color.FromRgb(0xC9, 0x8B, 0x4E)), ClipToBounds = true };
+            c.Children.Add(new Rectangle { Width = 400, Height = 6, Fill = Brushes.White, Opacity = 0.7 }.At(0, 120));
+            c.Children.Add(new Ellipse { Width = 120, Height = 40, Stroke = Brushes.White, StrokeThickness = 3, Opacity = 0.7 }.At(-40, 100));
+            c.Children.Add(new Rectangle { Width = 8, Height = 110, Fill = new SolidColorBrush(Color.FromRgb(0x55, 0x5B, 0x66)) }.At(372, 20));
+            c.Children.Add(new Rectangle { Width = 10, Height = 60, Fill = Brushes.White, Stroke = new SolidColorBrush(player), StrokeThickness = 3 }.At(360, 10));
+            for (int i = 0; i < 5; i++)
+                c.Children.Add(new Line { X1 = 322 + i * 9, Y1 = 50, X2 = 328 + i * 6, Y2 = 78, Stroke = Brushes.White, StrokeThickness = 2 });
+            c.Children.Add(new Ellipse { Width = 46, Height = 12, Stroke = new SolidColorBrush(Color.FromRgb(0xE6, 0x4A, 0x19)), StrokeThickness = 4 }.At(316, 44));
+            return c;
+        }
+
+        private static void Throw(Canvas court, bool score)
+        {
+            var ball = new Ellipse
+            {
+                Width = 30, Height = 30,
+                Fill = new RadialGradientBrush(Color.FromRgb(0xFF, 0xA7, 0x26), Color.FromRgb(0xE6, 0x5C, 0x00)),
+                Stroke = new SolidColorBrush(Color.FromRgb(0x5D, 0x2B, 0x00)), StrokeThickness = 1.5
+            };
+            court.Children.Add(ball.At(20, 96));
+            var dur = TimeSpan.FromMilliseconds(650);
+            var x = new DoubleAnimationUsingKeyFrames();
+            var y = new DoubleAnimationUsingKeyFrames();
+            x.KeyFrames.Add(new LinearDoubleKeyFrame(20, KeyTime.FromPercent(0)));
+            y.KeyFrames.Add(new LinearDoubleKeyFrame(96, KeyTime.FromPercent(0)));
+            if (score)
+            {
+                // Дуга в кольцо и падение сквозь сетку
+                x.KeyFrames.Add(new SplineDoubleKeyFrame(180, KeyTime.FromPercent(0.45)));
+                y.KeyFrames.Add(new SplineDoubleKeyFrame(-10, KeyTime.FromPercent(0.45), new KeySpline(0, 0.6, 0.6, 1)));
+                x.KeyFrames.Add(new SplineDoubleKeyFrame(324, KeyTime.FromPercent(0.8)));
+                y.KeyFrames.Add(new SplineDoubleKeyFrame(36, KeyTime.FromPercent(0.8), new KeySpline(0.4, 0, 1, 0.6)));
+                x.KeyFrames.Add(new LinearDoubleKeyFrame(324, KeyTime.FromPercent(1)));
+                y.KeyFrames.Add(new LinearDoubleKeyFrame(110, KeyTime.FromPercent(1)));
+            }
+            else
+            {
+                // Мяч бьётся о дужку и отскакивает
+                x.KeyFrames.Add(new SplineDoubleKeyFrame(180, KeyTime.FromPercent(0.45)));
+                y.KeyFrames.Add(new SplineDoubleKeyFrame(-10, KeyTime.FromPercent(0.45), new KeySpline(0, 0.6, 0.6, 1)));
+                x.KeyFrames.Add(new SplineDoubleKeyFrame(300, KeyTime.FromPercent(0.75)));
+                y.KeyFrames.Add(new SplineDoubleKeyFrame(30, KeyTime.FromPercent(0.75), new KeySpline(0.4, 0, 1, 0.6)));
+                x.KeyFrames.Add(new LinearDoubleKeyFrame(250, KeyTime.FromPercent(1)));
+                y.KeyFrames.Add(new LinearDoubleKeyFrame(110, KeyTime.FromPercent(1)));
+            }
+            x.Duration = y.Duration = new Duration(dur);
+            y.Completed += (_, _) =>
+            {
+                court.Children.Remove(ball);
+                if (!score) return;
+                var plus = new TextBlock { Text = "+2", FontSize = 34, FontWeight = FontWeights.Bold, Foreground = Brushes.White };
+                court.Children.Add(plus.At(250, 20));
+                var fade = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(700));
+                fade.Completed += (_, _) => court.Children.Remove(plus);
+                plus.BeginAnimation(OpacityProperty, fade);
+            };
+            ball.BeginAnimation(Canvas.LeftProperty, x);
+            ball.BeginAnimation(Canvas.TopProperty, y);
+        }
+
+        /// <summary>Овальная трасса: каждая верная ответ продвигает машинку игрока. Круг = RaceTarget ответов.</summary>
+        private FrameworkElement MakeTrack(List<Zone> zones)
+        {
+            const double W = 1200, H = 230, cx = W / 2, cy = H / 2, rx = 540, ry = 82;
+            var c = new Canvas { Width = W, Height = H };
+            c.Children.Add(new Ellipse { Width = 2 * rx + 120, Height = 2 * ry + 120, Fill = new SolidColorBrush(Color.FromRgb(0x5A, 0x8F, 0x3C)) }.At(cx - rx - 60, cy - ry - 60));
+            c.Children.Add(new Ellipse { Width = 2 * rx, Height = 2 * ry, Stroke = new SolidColorBrush(Color.FromRgb(0x4A, 0x4F, 0x58)), StrokeThickness = 78 }.At(cx - rx, cy - ry));
+            c.Children.Add(new Ellipse { Width = 2 * rx, Height = 2 * ry, Stroke = Brushes.White, StrokeThickness = 2, StrokeDashArray = new DoubleCollection { 8, 8 } }.At(cx - rx, cy - ry));
+            // Клетчатая линия старта и финиша внизу трассы
+            for (int k = 0; k < 8; k++)
+                for (int m = 0; m < 2; m++)
+                    c.Children.Add(new Rectangle { Width = 10, Height = 10, Fill = (k + m) % 2 == 0 ? Brushes.White : Brushes.Black }.At(cx - 10 + m * 10, cy + ry - 40 + k * 10));
+            var label = new TextBlock { Text = Loc.T("gFinishAt") + " " + RaceTarget, Foreground = Brushes.White, FontSize = 26, FontWeight = FontWeights.SemiBold };
+            c.Children.Add(label.At(cx - 90, cy - 16));
+
+            foreach (var z in zones)
+            {
+                var color = PlayerColors[z.Index];
+                var car = new Grid { Width = 46, Height = 24 };
+                car.Children.Add(new Border { CornerRadius = new CornerRadius(8), Background = new SolidColorBrush(color), BorderBrush = Brushes.White, BorderThickness = new Thickness(1.5) });
+                car.Children.Add(new Border { Width = 12, Height = 16, CornerRadius = new CornerRadius(3), Background = new SolidColorBrush(Color.FromArgb(0xCC, 0xE3, 0xF2, 0xFD)), HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 9, 0) });
+                car.Children.Add(new TextBlock { Text = (z.Index + 1).ToString(), Foreground = Brushes.White, FontWeight = FontWeights.Bold, FontSize = 14, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) });
+                car.RenderTransformOrigin = new Point(0.5, 0.5);
+                car.RenderTransform = new RotateTransform();
+                c.Children.Add(car);
+                z.Car = car;
+                z.CarShown = 0;
+            }
+
+            void Place(Zone z)
+            {
+                if (z.Car == null) return;
+                double lane = -27 + 18 * z.Index;
+                double t = Math.Min(1, z.CarShown / RaceTarget);
+                double a = Math.PI / 2 - 2 * Math.PI * t; // старт внизу, едем против часовой стрелки
+                double x = cx + (rx + lane) * Math.Cos(a), y = cy + (ry + lane) * Math.Sin(a);
+                double dx = (rx + lane) * Math.Sin(a), dy = -(ry + lane) * Math.Cos(a);
+                Canvas.SetLeft(z.Car, x - 23);
+                Canvas.SetTop(z.Car, y - 12);
+                ((RotateTransform)z.Car.RenderTransform).Angle = Math.Atan2(dy, dx) * 180 / Math.PI;
+            }
+            foreach (var z in zones) Place(z);
+
+            _anim?.Stop();
+            _anim = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
+            _anim.Tick += (_, _) =>
+            {
+                foreach (var z in zones)
+                {
+                    if (Math.Abs(z.CarShown - z.Score) < 0.01) continue;
+                    z.CarShown += Math.Sign(z.Score - z.CarShown) * Math.Min(0.06, Math.Abs(z.Score - z.CarShown));
+                    Place(z);
+                }
+            };
+            _anim.Start();
+            return new Viewbox { Child = c, Height = 210, Margin = new Thickness(8, 0, 8, 0) };
         }
 
         /// <summary>
@@ -501,6 +749,16 @@ namespace Maktabtuch.Games
             var list = opts.OrderBy(_ => r.Next()).ToList();
             var prompt = word[..pos] + "_" + word[(pos + 1)..];
             return new GameTask(prompt, null, list.Select(c => c.ToString()).ToArray(), list.IndexOf(letter));
+        }
+    }
+
+    internal static class CanvasExt
+    {
+        public static T At<T>(this T e, double x, double y) where T : UIElement
+        {
+            Canvas.SetLeft(e, x);
+            Canvas.SetTop(e, y);
+            return e;
         }
     }
 }
