@@ -39,7 +39,12 @@ namespace Maktabtuch.Games
         private List<CustomGame> _custom = new();
         private CustomGame? CurrentCustom => _game.StartsWith("custom:") ? _custom.FirstOrDefault(g => "custom:" + g.Id == _game) : null;
         private string GameTitle => CurrentCustom?.Title ?? Loc.T(_game);
-        private int RaceTarget => Math.Max(5, _seconds / 6);
+        private int RaceTarget => CurrentCustom != null ? Math.Max(1, _shared.Count) : Math.Max(5, _seconds / 6);
+        private readonly int[] _chars = { 0, 1, 2, 3 };
+        private List<GameTask> _shared = new();
+        private int _sharedIndex;
+        private Border? _sharedQuestion;
+        private TextBlock? _clock;
         private int _players = 2;
         private int _seconds = 60;
         private int _level = 1; // 1: 1–2 класс, 2: 3–4 класс
@@ -97,7 +102,7 @@ namespace Maktabtuch.Games
             var names = Btn("", Loc.T("gNames"), EditNames);
             names.Margin = new Thickness(12, 4, 6, 4);
             settings.Children.Add(names);
-            var start = Btn("", Loc.T("gStart"), StartGame, primary: true);
+            var start = Btn("\uE768", Loc.T("gStart"), ShowCharacterPick, primary: true);
             start.Margin = new Thickness(12, 4, 0, 4);
             settings.Children.Add(start);
             DockPanel.SetDock(settings, Dock.Bottom);
@@ -223,6 +228,13 @@ namespace Maktabtuch.Games
 
         public void SetThemeForPreview(string theme) => _theme = theme;
 
+        public void ShowCharactersForPreview(int players)
+        {
+            _players = players;
+            _chars[1] = 5; _chars[2] = 6; _chars[3] = 7;
+            ShowCharacterPick();
+        }
+
         private void EditNames()
         {
             for (int i = 0; i < _players; i++)
@@ -265,6 +277,20 @@ namespace Maktabtuch.Games
         {
             var zones = new List<Zone>();
             _zones = zones;
+            bool shared = CurrentCustom != null;
+            if (shared)
+            {
+                // Своя игра учителя: до 10 разных вопросов, один вопрос для всех сразу
+                var rnd = new Random();
+                _shared = new List<GameTask>();
+                var seen = new HashSet<string>();
+                for (int k = 0; k < 300 && _shared.Count < 10; k++)
+                {
+                    var t = CustomGames.MakeTask(CurrentCustom!, rnd);
+                    if (seen.Add(t.Prompt + "|" + string.Join("|", t.Options.OrderBy(o => o)))) _shared.Add(t);
+                }
+                _sharedIndex = -1;
+            }
             var root = new DockPanel();
             var top = new DockPanel { Margin = new Thickness(16, 10, 16, 6) };
             var stop = Btn("", Loc.T("gStop"), () => Finish(zones));
@@ -275,8 +301,15 @@ namespace Maktabtuch.Games
             DockPanel.SetDock(title, Dock.Left);
             top.Children.Add(title);
             top.Children.Add(clock);
+            _clock = clock;
             DockPanel.SetDock(top, Dock.Top);
             root.Children.Add(top);
+            if (shared)
+            {
+                _sharedQuestion = new Border { CornerRadius = new CornerRadius(16), Background = new SolidColorBrush(Color.FromRgb(0xFA, 0xFB, 0xFD)), Margin = new Thickness(14, 4, 14, 4), Padding = new Thickness(12), Height = 150 };
+                DockPanel.SetDock(_sharedQuestion, Dock.Top);
+                root.Children.Add(_sharedQuestion);
+            }
 
             var grid = new Grid { Margin = new Thickness(8) };
             for (int i = 0; i < _players; i++)
@@ -289,6 +322,10 @@ namespace Maktabtuch.Games
                 z.ScoreText = new TextBlock { Text = "0", Foreground = Brushes.White, FontSize = 40, FontWeight = FontWeights.Bold };
                 DockPanel.SetDock(z.ScoreText, Dock.Right);
                 head.Children.Add(z.ScoreText);
+                var ch = Characters.Draw(_chars[i], 52);
+                ch.Margin = new Thickness(0, 0, 8, 0);
+                DockPanel.SetDock(ch, Dock.Left);
+                head.Children.Add(ch);
                 head.Children.Add(new TextBlock { Text = PlayerName(i), Foreground = Brushes.White, FontSize = 26, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
                 DockPanel.SetDock(head, Dock.Top);
                 panel.Children.Add(head);
@@ -317,7 +354,8 @@ namespace Maktabtuch.Games
                 Grid.SetColumn(z.Root, i);
                 grid.Children.Add(z.Root);
                 zones.Add(z);
-                NextTask(z);
+                if (shared) z.Question.Visibility = Visibility.Collapsed;
+                else NextTask(z);
             }
             if (_theme == "race")
             {
@@ -328,6 +366,15 @@ namespace Maktabtuch.Games
             root.Children.Add(grid);
             SetScreen(root);
 
+            if (shared)
+            {
+                // Без ограничения времени: игра идёт, пока не кончатся вопросы
+                _timer?.Stop();
+                _timer = new DispatcherTimer { Interval = TimeSpan.FromHours(1) };
+                _timer.Start();
+                NextShared();
+                return;
+            }
             var end = DateTime.Now.AddSeconds(_seconds);
             _timer?.Stop();
             _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
@@ -357,7 +404,41 @@ namespace Maktabtuch.Games
             q.HorizontalAlignment = HorizontalAlignment.Center;
             q.VerticalAlignment = VerticalAlignment.Center;
             z.Question.Child = q;
+            RenderOptions(z, t);
+        }
 
+        private static FrameworkElement QuestionView(GameTask t) => t.Visual != null
+            ? t.Visual()
+            : new Viewbox
+            {
+                StretchDirection = StretchDirection.DownOnly,
+                Child = new TextBlock { Text = t.Prompt, FontSize = 64, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(Color.FromRgb(0x1C, 0x24, 0x30)), TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxWidth = 1400 }
+            };
+
+        /// <summary>Следующий общий вопрос своей игры.</summary>
+        private void NextShared()
+        {
+            _sharedIndex++;
+            if (_sharedIndex >= _shared.Count) { Finish(_zones); return; }
+            var t = _shared[_sharedIndex];
+            if (_clock != null) _clock.Text = $"{Loc.T("gQuestion")} {_sharedIndex + 1} / {_shared.Count}";
+            if (_sharedQuestion != null)
+            {
+                var q = QuestionView(t);
+                q.HorizontalAlignment = HorizontalAlignment.Center;
+                q.VerticalAlignment = VerticalAlignment.Center;
+                _sharedQuestion.Child = q;
+            }
+            foreach (var z in _zones)
+            {
+                z.Task = t;
+                z.Locked = false;
+                RenderOptions(z, t);
+            }
+        }
+
+        private void RenderOptions(Zone z, GameTask t)
+        {
             z.Options.Children.Clear();
             z.Options.RowDefinitions.Clear();
             z.Options.ColumnDefinitions.Clear();
@@ -400,12 +481,31 @@ namespace Maktabtuch.Games
                 z.ScoreText.Text = z.Score.ToString();
             }
             if (z.Court != null) Throw(z.Court, ok);
-            if (_theme == "race" && ok && z.Score >= RaceTarget)
+            if (_theme == "race" && ok && CurrentCustom == null && z.Score >= RaceTarget)
             {
                 // Первый, кто проехал круг, выигрывает гонку
                 var fin = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
                 fin.Tick += (_, _) => { fin.Stop(); if (_timer != null && _timer.IsEnabled) Finish(_zones); };
                 fin.Start();
+            }
+            if (CurrentCustom != null && _shared.Count > 0)
+            {
+                if (ok)
+                {
+                    // Очко получает первый, кто ответил верно; остальные ждут следующий вопрос
+                    foreach (var other in _zones) other.Locked = true;
+                    if (_sharedQuestion != null) _sharedQuestion.Background = new SolidColorBrush(Color.FromArgb(0xFF, PlayerColors[z.Index].R, PlayerColors[z.Index].G, PlayerColors[z.Index].B));
+                    After(1300, () => { if (_sharedQuestion != null) _sharedQuestion.Background = new SolidColorBrush(Color.FromRgb(0xFA, 0xFB, 0xFD)); NextShared(); });
+                }
+                else if (_zones.All(x => x.Locked))
+                {
+                    // Никто не ответил верно — показываем правильный ответ
+                    foreach (var other in _zones)
+                        if (other.Options.Children.Count > z.Task.Correct && other.Options.Children[z.Task.Correct] is Border right)
+                            right.Background = new SolidColorBrush(Color.FromRgb(0x43, 0xA0, 0x47));
+                    After(1800, NextShared);
+                }
+                return;
             }
             // После верного ответа — сразу следующее задание, после ошибки — короткая пауза
             var wait = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ok ? 250 : 900) };
@@ -415,11 +515,97 @@ namespace Maktabtuch.Games
 
         private List<Zone> _zones = new();
 
+        private static void After(int ms, Action act)
+        {
+            var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ms) };
+            t.Tick += (_, _) => { t.Stop(); act(); };
+            t.Start();
+        }
+
+        // =====================================================================
+        //  Выбор персонажей
+        // =====================================================================
+
+        private void ShowCharacterPick()
+        {
+            var root = new DockPanel { Margin = new Thickness(20) };
+            var top = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
+            var go = Btn("\uE768", Loc.T("gGo"), StartGame, primary: true);
+            DockPanel.SetDock(go, Dock.Right);
+            top.Children.Add(go);
+            var back = Btn("\uE72B", Loc.T("back"), ShowSetup);
+            back.Margin = new Thickness(0, 0, 10, 0);
+            DockPanel.SetDock(back, Dock.Right);
+            top.Children.Add(back);
+            top.Children.Add(new TextBlock { Text = Loc.T("gPickChar"), Foreground = Fg, FontSize = 32, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+            DockPanel.SetDock(top, Dock.Top);
+            root.Children.Add(top);
+
+            var grid = new Grid();
+            for (int i = 0; i < _players; i++)
+            {
+                int p = i;
+                grid.ColumnDefinitions.Add(new ColumnDefinition());
+                var color = PlayerColors[i];
+                var panel = new DockPanel();
+                var big = new ContentControl { Content = Characters.Draw(_chars[p], 150), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 4) };
+                var name = new TextBlock { Text = PlayerName(p), Foreground = Brushes.White, FontSize = 26, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
+                var charName = new TextBlock { Text = Loc.T(Characters.Keys[_chars[p]]), Foreground = Brushes.White, FontSize = 20, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 8) };
+                var head = new StackPanel();
+                head.Children.Add(name);
+                head.Children.Add(big);
+                head.Children.Add(charName);
+                DockPanel.SetDock(head, Dock.Top);
+                panel.Children.Add(head);
+                var choices = new System.Windows.Controls.Primitives.UniformGrid { Columns = 4 };
+                var cells = new List<Border>();
+                for (int k = 0; k < Characters.Count; k++)
+                {
+                    int kind = k;
+                    var cell = new Border { CornerRadius = new CornerRadius(12), Margin = new Thickness(4), Padding = new Thickness(4), BorderThickness = new Thickness(3), Child = Characters.Draw(k, 70) };
+                    cells.Add(cell);
+                    OnTap(cell, () =>
+                    {
+                        _chars[p] = kind;
+                        big.Content = Characters.Draw(kind, 150);
+                        charName.Text = Loc.T(Characters.Keys[kind]);
+                        for (int n = 0; n < cells.Count; n++) Mark(cells[n], n == kind);
+                    });
+                    Mark(cell, k == _chars[p]);
+                    choices.Children.Add(cell);
+                }
+                void Mark(Border b, bool on)
+                {
+                    b.Background = on ? Brushes.White : new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF));
+                    b.BorderBrush = on ? new SolidColorBrush(color) : Brushes.Transparent;
+                }
+                panel.Children.Add(choices);
+                var zone = new Border
+                {
+                    CornerRadius = new CornerRadius(18),
+                    Background = new SolidColorBrush(Color.FromArgb(0x55, color.R, color.G, color.B)),
+                    BorderBrush = new SolidColorBrush(color),
+                    BorderThickness = new Thickness(3),
+                    Padding = new Thickness(12),
+                    Margin = new Thickness(6),
+                    Child = panel
+                };
+                Grid.SetColumn(zone, i);
+                grid.Children.Add(zone);
+            }
+            root.Children.Add(grid);
+            SetScreen(root);
+        }
+
         private void Finish(List<Zone> zones)
         {
             _timer?.Stop();
             _anim?.Stop();
             var root = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            var best = zones.Count > 0 ? zones.Max(x => x.Score) : 0;
+            var winners = zones.Where(x => x.Score == best && best > 0).ToList();
+            if (winners.Count > 0)
+                root.Children.Add(new TextBlock { Text = (winners.Count == 1 ? Loc.T("gWinner") + ": " : Loc.T("gDraw") + ": ") + string.Join(", ", winners.Select(w => PlayerName(w.Index))), Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xD5, 0x4F)), FontSize = 38, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 6) });
             root.Children.Add(new TextBlock { Text = Loc.T("gResults"), Foreground = Fg, FontSize = 44, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 20) });
             var medals = new[] { "🥇", "🥈", "🥉", "" };
             int place = 0, prevScore = int.MinValue, shown = 0;
@@ -440,6 +626,10 @@ namespace Maktabtuch.Games
                     MinWidth = 520
                 };
                 var dp = new DockPanel();
+                var face = Characters.Draw(_chars[z.Index], place == 1 ? 84 : 60);
+                face.Margin = new Thickness(0, 0, 14, 0);
+                DockPanel.SetDock(face, Dock.Left);
+                dp.Children.Add(face);
                 var score = new TextBlock { Text = z.Score.ToString(), Foreground = Brushes.White, FontSize = 40, FontWeight = FontWeights.Bold };
                 DockPanel.SetDock(score, Dock.Right);
                 dp.Children.Add(score);
@@ -549,7 +739,10 @@ namespace Maktabtuch.Games
                 var car = new Grid { Width = 46, Height = 24 };
                 car.Children.Add(new Border { CornerRadius = new CornerRadius(8), Background = new SolidColorBrush(color), BorderBrush = Brushes.White, BorderThickness = new Thickness(1.5) });
                 car.Children.Add(new Border { Width = 12, Height = 16, CornerRadius = new CornerRadius(3), Background = new SolidColorBrush(Color.FromArgb(0xCC, 0xE3, 0xF2, 0xFD)), HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 9, 0) });
-                car.Children.Add(new TextBlock { Text = (z.Index + 1).ToString(), Foreground = Brushes.White, FontWeight = FontWeights.Bold, FontSize = 14, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) });
+                var driver = Characters.Draw(_chars[z.Index], 22);
+                driver.HorizontalAlignment = HorizontalAlignment.Left;
+                driver.Margin = new Thickness(3, 0, 0, 0);
+                car.Children.Add(driver);
                 car.RenderTransformOrigin = new Point(0.5, 0.5);
                 car.RenderTransform = new RotateTransform();
                 c.Children.Add(car);

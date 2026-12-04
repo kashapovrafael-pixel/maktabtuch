@@ -60,6 +60,9 @@ namespace Maktabtuch
                 await Task.Delay(500);
                 SaveVisual((FrameworkElement)games.Content, Path.Combine(dir, $"game-{++gi}-{game}.png"));
             }
+            games.ShowCharactersForPreview(4);
+            await Task.Delay(400);
+            SaveVisual((FrameworkElement)games.Content, Path.Combine(dir, "game-characters.png"));
             games.SetThemeForPreview("basket");
             games.StartForPreview("gMath", 3);
             await Task.Delay(400);
