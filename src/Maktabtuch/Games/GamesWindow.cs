@@ -287,7 +287,9 @@ namespace Maktabtuch.Games
                 for (int k = 0; k < 300 && _shared.Count < 10; k++)
                 {
                     var t = CustomGames.MakeTask(CurrentCustom!, rnd);
-                    if (seen.Add(t.Prompt + "|" + string.Join("|", t.Options.OrderBy(o => o)))) _shared.Add(t);
+                    // Один и тот же вопрос не повторяем (у «Найди лишнее» вопрос всегда одинаковый, сравниваем варианты)
+                    var key = CurrentCustom!.Template == "odd" ? string.Join("|", t.Options.OrderBy(o => o)) : t.Prompt;
+                    if (seen.Add(key)) _shared.Add(t);
                 }
                 _sharedIndex = -1;
             }
