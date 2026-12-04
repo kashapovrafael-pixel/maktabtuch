@@ -38,6 +38,17 @@ namespace Maktabtuch
             AddWidget(WidgetFactory.Ruler(), null, true);
             AddWidget(WidgetFactory.Protractor(), null, true);
             if (MakeModelItem(new MktModel { Key = "mAnimalCell", X = 120, Y = 60, W = 460, H = 420 }) is UIElement item) ModelsLayer.Children.Add(item);
+            // Проверка распознавания: «1» и «0», нарисованные программно
+            var test = new List<System.Windows.Ink.Stroke>
+            {
+                new(new System.Windows.Input.StylusPointCollection(Enumerable.Range(0, 20).Select(i => new Point(100, 100 + i * 5))))
+            };
+            test.Add(new System.Windows.Ink.Stroke(new System.Windows.Input.StylusPointCollection(Enumerable.Range(0, 41).Select(i =>
+                new Point(180 + 30 * Math.Sin(i * Math.PI / 20), 150 - 50 * Math.Cos(i * Math.PI / 20))))));
+            string recognized;
+            try { recognized = string.Join(" | ", await RecognizeAsync(test) ?? new List<string> { "(no recognizer)" }); }
+            catch (Exception ex) { recognized = "error: " + ex.Message; }
+            File.WriteAllText(Path.Combine(dir, "recognizers.txt"), RecognizerNames() + "\n---\n" + recognized);
             foreach (var theme in new[] { "dark", "light" })
             {
                 Theme.Apply(theme);

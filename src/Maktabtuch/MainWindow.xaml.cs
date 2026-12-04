@@ -18,7 +18,7 @@ using IOPath = System.IO.Path;
 
 namespace Maktabtuch
 {
-    public enum Tool { Select, Pen, Highlighter, Eraser, Shape, Text }
+    public enum Tool { Select, Pen, Highlighter, Eraser, Shape, Text, Recognize }
 
     public partial class MainWindow : Window
     {
@@ -86,6 +86,7 @@ namespace Maktabtuch
             Ink.PreviewTouchUp += (_, _) => EndGesture();
             Ink.SelectionChanged += (_, _) => UpdateButtons();
             Ink.StrokeCollected += (_, e) => SnapStrokeToTools(e.Stroke);
+            InitRecognition();
             Ink.SelectionMoved += (_, _) => MarkDirty();
             Ink.SelectionResized += (_, _) => MarkDirty();
 
@@ -207,9 +208,19 @@ namespace Maktabtuch
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Margin = new Thickness(0, -4, 0, 0)
             };
+            var recIcon = new TextBlock
+            {
+                Text = "Aa✎",
+                FontSize = 22,
+                FontWeight = FontWeights.SemiBold,
+                HorizontalAlignment = HorizontalAlignment.Center
+            };
             var textBtn = MakeButton("", "text", () => OnToolClicked(Tool.Text), textIcon);
             _toolButtons[Tool.Text] = textBtn;
             Bar.Children.Add(textBtn);
+            var recBtn = MakeButton("", "recognize", () => { OnToolClicked(Tool.Recognize); if (_tool == Tool.Recognize) ShowToast(Loc.T("recHint")); }, recIcon);
+            _toolButtons[Tool.Recognize] = recBtn;
+            Bar.Children.Add(recBtn);
 
             Bar.Children.Add(Separator());
 
@@ -326,7 +337,7 @@ namespace Maktabtuch
         private void OnToolClicked(Tool t)
         {
             if (t == Tool.Shape) { SetTool(Tool.Shape); ShowShapePopup(); return; }
-            if (_tool == t && t is Tool.Pen or Tool.Highlighter or Tool.Eraser) { ShowColorPopup(); return; }
+            if (_tool == t && t is Tool.Pen or Tool.Highlighter or Tool.Eraser or Tool.Recognize) { ShowColorPopup(); return; }
             SetTool(t);
         }
 
@@ -334,6 +345,7 @@ namespace Maktabtuch
         {
             CommitTextEditing();
             FlushBatch();
+            if (_tool == Tool.Recognize && t != Tool.Recognize) FlushRecognition();
             _tool = t;
             if (t != Tool.Select) Ink.Select(new StrokeCollection());
             PlaceModelsLayer(t == Tool.Select);
@@ -344,6 +356,7 @@ namespace Maktabtuch
                     Ink.EditingMode = InkCanvasEditingMode.Select;
                     break;
                 case Tool.Pen:
+                case Tool.Recognize:
                     Ink.DefaultDrawingAttributes = PenAttributes();
                     Ink.EditingMode = InkCanvasEditingMode.Ink;
                     break;
