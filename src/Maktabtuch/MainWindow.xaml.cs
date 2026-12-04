@@ -253,6 +253,7 @@ namespace Maktabtuch
             Bar.Children.Add(_toolsBtn);
             Bar.Children.Add(MakeButton("\uE82D", "books", ShowBooks));
             Bar.Children.Add(MakeButton("\uE9D5", "tests", ShowTests));
+            Bar.Children.Add(MakeButton("\uE7FC", "games", () => { CommitTextEditing(); new Games.GamesWindow { Owner = this }.ShowDialog(); }));
             Bar.Children.Add(MakeButton("", "models3d", Show3D, new TextBlock { Text = "3D", FontSize = 24, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center }));
 
             // Страницы

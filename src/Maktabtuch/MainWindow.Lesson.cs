@@ -49,6 +49,21 @@ namespace Maktabtuch
             try { recognized = string.Join(" | ", await RecognizeAsync(test) ?? new List<string> { "(no recognizer)" }); }
             catch (Exception ex) { recognized = "error: " + ex.Message; }
             File.WriteAllText(Path.Combine(dir, "recognizers.txt"), RecognizerNames() + "\n---\n" + recognized);
+            var games = new Games.GamesWindow { Owner = this };
+            games.Show();
+            await Task.Delay(800);
+            SaveVisual((FrameworkElement)games.Content, Path.Combine(dir, "games-setup.png"));
+            int gi = 0;
+            foreach (var (game, players) in new[] { ("gMath", 2), ("gCount", 3), ("gOdd", 4), ("gLetter", 2), ("gSequence", 3), ("gCompare", 2) })
+            {
+                games.StartForPreview(game, players);
+                await Task.Delay(500);
+                SaveVisual((FrameworkElement)games.Content, Path.Combine(dir, $"game-{++gi}-{game}.png"));
+            }
+            games.Close();
+            var mathWidget = WidgetFactory.MathExample(this);
+            AddWidget(mathWidget.view, null);
+
             foreach (var theme in new[] { "dark", "light" })
             {
                 Theme.Apply(theme);
