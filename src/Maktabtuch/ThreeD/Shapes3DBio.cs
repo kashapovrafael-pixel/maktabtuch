@@ -507,6 +507,8 @@ namespace Maktabtuch.ThreeD
             }
             // Синий океан поверх коры
             g.Children.Add(Part(Ellipsoid(new Point3D(), 1.005, 1.005, 1.005, 56, 36, 0.55, 0.95), Rgb(0x1E88E5)));
+            // Разворачиваем вырезом к зрителю
+            g.Transform = new RotateTransform3D(new AxisAngleRotation3D(new Vector3D(0, 1, 0), -70));
             return g;
         }
     }
