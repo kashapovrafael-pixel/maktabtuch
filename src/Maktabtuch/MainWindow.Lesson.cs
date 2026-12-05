@@ -42,17 +42,6 @@ namespace Maktabtuch
                 ModelsLayer.Children.Add(item);
                 if (item is Model3DItem mi) mi.ShowControls();
             }
-            // Проверка распознавания: «1» и «0», нарисованные программно
-            var test = new List<System.Windows.Ink.Stroke>
-            {
-                new(new System.Windows.Input.StylusPointCollection(Enumerable.Range(0, 20).Select(i => new Point(100, 100 + i * 5))))
-            };
-            test.Add(new System.Windows.Ink.Stroke(new System.Windows.Input.StylusPointCollection(Enumerable.Range(0, 41).Select(i =>
-                new Point(180 + 30 * Math.Sin(i * Math.PI / 20), 150 - 50 * Math.Cos(i * Math.PI / 20))))));
-            string recognized;
-            try { recognized = string.Join(" | ", await RecognizeAsync(test) ?? new List<string> { "(no recognizer)" }); }
-            catch (Exception ex) { recognized = "error: " + ex.Message; }
-            File.WriteAllText(Path.Combine(dir, "recognizers.txt"), RecognizerNames() + "\n---\n" + recognized);
             var games = new Games.GamesWindow { Owner = this };
             games.Show();
             await Task.Delay(800);
@@ -103,6 +92,7 @@ namespace Maktabtuch
                 var log = new StringBuilder();
                 foreach (var t in Templates())
                 {
+                    File.AppendAllText(Path.Combine(dir, "trace.txt"), $"template {t.Key}\n");
                     var sw = System.Diagnostics.Stopwatch.StartNew();
                     ApplyTemplate(t);
                     await Task.Delay(300);
@@ -150,6 +140,17 @@ namespace Maktabtuch
                 if (_lastMenu?.Child is FrameworkElement menu) SaveVisual(menu, Path.Combine(dir, $"menu-{theme}.png"));
                 if (_lastMenu != null) _lastMenu.IsOpen = false;
             }
+            // Проверка распознавания: «1» и «0», нарисованные программно
+            var test = new List<System.Windows.Ink.Stroke>
+            {
+                new(new System.Windows.Input.StylusPointCollection(Enumerable.Range(0, 20).Select(i => new Point(100, 100 + i * 5))))
+            };
+            test.Add(new System.Windows.Ink.Stroke(new System.Windows.Input.StylusPointCollection(Enumerable.Range(0, 41).Select(i =>
+                new Point(180 + 30 * Math.Sin(i * Math.PI / 20), 150 - 50 * Math.Cos(i * Math.PI / 20))))));
+            string recognized;
+            try { recognized = string.Join(" | ", await RecognizeAsync(test) ?? new List<string> { "(no recognizer)" }); }
+            catch (Exception ex) { recognized = "error: " + ex.Message; }
+            File.WriteAllText(Path.Combine(dir, "recognizers.txt"), RecognizerNames() + "\n---\n" + recognized);
         }
 
         private static void SaveVisual(FrameworkElement v, string path)
