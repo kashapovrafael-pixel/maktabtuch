@@ -46,7 +46,9 @@ jobs:
           Start-Process -FilePath publish\Maktabtuch.exe -ArgumentList "--render-models", "$pwd\previews" -Wait
           New-Item -ItemType Directory -Force previews\ui | Out-Null
           $p = Start-Process -FilePath publish\Maktabtuch.exe -ArgumentList "--screenshot", "$pwd\previews\ui" -PassThru
-          if (-not $p.WaitForExit(90000)) { $p.Kill() }
+          if (-not $p.WaitForExit(90000)) { $p.Kill() } else { "Screenshot exit code: $($p.ExitCode)" }
+          Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-5)} -ErrorAction SilentlyContinue |
+            Where-Object { $_.ProviderName -match '\.NET Runtime|Application Error' } | Select-Object -First 3 | ForEach-Object { $_.Message }
           Get-ChildItem previews\ui
           $log = Join-Path $env:APPDATA "Maktabtuch\error.log"
           if (Test-Path $log) { Get-Content $log | Select-Object -First 60; Copy-Item $log previews\ui\error.log }
