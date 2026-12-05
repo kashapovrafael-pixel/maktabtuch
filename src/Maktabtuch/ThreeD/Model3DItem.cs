@@ -19,7 +19,7 @@ namespace Maktabtuch.ThreeD
         public double H { get; set; }
         public double Yaw { get; set; } = 25;
         public double Pitch { get; set; } = 15;
-        public double Distance { get; set; } = 4;
+        public double Distance { get; set; } = 5.5;
         /// <summary>Встроенная модель (ключ из библиотеки) или пусто.</summary>
         public string Key { get; set; } = "";
         public string Title { get; set; } = "";
@@ -41,7 +41,7 @@ namespace Maktabtuch.ThreeD
         private readonly AxisAngleRotation3D _yaw = new(new Vector3D(0, 1, 0), 25);
         private readonly AxisAngleRotation3D _pitch = new(new Vector3D(1, 0, 0), 15);
         private readonly PerspectiveCamera _camera = new() { FieldOfView = 40 };
-        private double _distance = 4;
+        private double _distance = 5.5;
         private Point? _rotateLast, _moveLast, _resizeLast;
 
         public event Action<Model3DItem>? DeleteRequested;
@@ -244,7 +244,7 @@ namespace Maktabtuch.ThreeD
                 item.Height = m.H > 0 ? m.H : 380;
                 Canvas.SetLeft(item, m.X);
                 Canvas.SetTop(item, m.Y);
-                item.SetView(m.Yaw, m.Pitch, m.Distance > 0 ? m.Distance : 4);
+                item.SetView(m.Yaw, m.Pitch, m.Distance > 0 ? m.Distance : 5.5);
                 return item;
             }
             catch
@@ -273,7 +273,7 @@ namespace Maktabtuch.ThreeD
                 var vp = new Viewport3DVisual
                 {
                     Viewport = new Rect(0, 0, size, size),
-                    Camera = new PerspectiveCamera(new Point3D(0, 0, 4), new Vector3D(0, 0, -4), new Vector3D(0, 1, 0), 40)
+                    Camera = new PerspectiveCamera(new Point3D(0, 0, 5.5), new Vector3D(0, 0, -5.5), new Vector3D(0, 1, 0), 40)
                 };
                 vp.Children.Add(new ModelVisual3D { Content = lights });
                 vp.Children.Add(new ModelVisual3D { Content = Model3DItem.Normalize(m.Build()), Transform = rot });

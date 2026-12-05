@@ -32,6 +32,7 @@ namespace Maktabtuch.Games
         private static readonly (string key, string glyph)[] GameList =
         {
             ("gMath", "➕"), ("gCompare", "⚖"), ("gOdd", "✱"), ("gCount", "●"), ("gLetter", "Аа"), ("gSequence", "…"),
+            ("gAlgebra", "x²"), ("gPhys", "⚡"), ("gChem", "⚗"),
         };
 
         private string _game = "gMath";
@@ -807,7 +808,7 @@ namespace Maktabtuch.Games
     }
 
     /// <summary>Генераторы заданий для игр.</summary>
-    public static class GameTasks
+    public static partial class GameTasks
     {
         public static GameTask Make(string game, int level, Random r, string lang) => game switch
         {
@@ -816,6 +817,9 @@ namespace Maktabtuch.Games
             "gCount" => Count(level, r),
             "gLetter" => MissingLetter(r, lang),
             "gSequence" => Sequence(level, r),
+            "gAlgebra" => Algebra(level, r),
+            "gPhys" => Physics(level, r, lang),
+            "gChem" => Chemistry(level, r, lang),
             _ => MathRace(level, r),
         };
 

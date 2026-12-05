@@ -74,14 +74,60 @@ namespace Maktabtuch.Quiz
             Select(_quizzes[0]);
         }
 
+        /// <summary>
+        /// Размер окна (тесты, 3D, игры): по умолчанию 80% экрана. Окно можно перетаскивать за пустое место,
+        /// менять размер за край или уголок, а масштаб содержимого — кнопками A− / A+ или Ctrl + колёсико.
+        /// </summary>
         public static void FitToOwner(Window w)
         {
             var wa = SystemParameters.WorkArea;
-            w.Width = Math.Max(800, wa.Width * 0.94);
-            w.Height = Math.Max(560, wa.Height * 0.94);
+            w.Width = Math.Min(wa.Width, Math.Max(800, wa.Width * 0.8));
+            w.Height = Math.Min(wa.Height, Math.Max(560, wa.Height * 0.82));
             w.Left = wa.Left + (wa.Width - w.Width) / 2;
             w.Top = wa.Top + (wa.Height - w.Height) / 2;
+            w.MinWidth = 640;
+            w.MinHeight = 420;
+            w.ResizeMode = ResizeMode.CanResizeWithGrip;
             if (w.Owner != null) w.Topmost = w.Owner.Topmost;
+            if (w.Content is not FrameworkElement inner || w.Tag as string == "scaled") return;
+            w.Tag = "scaled";
+
+            var scale = new ScaleTransform(Settings.Current.DialogScale, Settings.Current.DialogScale);
+            w.Content = null;
+            inner.LayoutTransform = scale;
+            var host = new Grid();
+            host.Children.Add(inner);
+            void Zoom(double k)
+            {
+                double v = Math.Max(0.6, Math.Min(1.6, scale.ScaleX * k));
+                scale.ScaleX = scale.ScaleY = v;
+                Settings.Current.DialogScale = Math.Round(v, 2);
+                Settings.Current.Save();
+            }
+            var bar = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 22, 6), Opacity = 0.85 };
+            foreach (var (text, k) in new[] { ("A−", 1 / 1.1), ("A+", 1.1) })
+            {
+                var b = new Button { Style = (Style)Application.Current.FindResource("ToolButton"), MinWidth = 46, Width = 46, Height = 38, Margin = new Thickness(2, 0, 0, 0), Background = ButtonBg, Content = new TextBlock { Text = text, FontSize = 15, FontWeight = FontWeights.SemiBold } };
+                var kk = k;
+                b.Click += (_, _) => Zoom(kk);
+                bar.Children.Add(b);
+            }
+            host.Children.Add(bar);
+            w.Content = host;
+            w.PreviewMouseWheel += (_, e) =>
+            {
+                if ((System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) == 0) return;
+                Zoom(e.Delta > 0 ? 1.1 : 1 / 1.1);
+                e.Handled = true;
+            };
+            // Перетаскивание окна за пустое место (фон, заголовок)
+            w.MouseLeftButtonDown += (_, e) =>
+            {
+                if (e.OriginalSource is Panel or Border or TextBlock && e.ButtonState == System.Windows.Input.MouseButtonState.Pressed)
+                {
+                    try { w.DragMove(); } catch { }
+                }
+            };
         }
 
         public static Button Btn(string glyph, string text, Action act, bool iconOnly = false, bool primary = false, bool selected = false)

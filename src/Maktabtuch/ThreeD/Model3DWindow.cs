@@ -33,7 +33,7 @@ namespace Maktabtuch.ThreeD
         private readonly AxisAngleRotation3D _pitch = new(new Vector3D(1, 0, 0), 15);
         private readonly Border _viewHost;
         private readonly TextBlock _title = new() { Foreground = Fg, FontSize = 26, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) };
-        private double _distance = 4;
+        private double _distance = 5.5;
         private Point? _last;
         private readonly DispatcherTimer _spin = new() { Interval = TimeSpan.FromMilliseconds(33) };
         private Button _spinBtn = null!;
@@ -231,7 +231,7 @@ namespace Maktabtuch.ThreeD
         {
             _yaw.Angle = 25;
             _pitch.Angle = 15;
-            _distance = 4;
+            _distance = 5.5;
             UpdateCamera();
         }
 

@@ -168,7 +168,32 @@ namespace Maktabtuch
             Item("\uE716", "randomStudent", () => { var (v, stop) = WidgetFactory.RandomStudent(this); AddWidget(v, stop); });
             Item("\uE8EF", "mathExample", () => { var (v, stop) = WidgetFactory.MathExample(this); AddWidget(v, stop); });
             Item("\uE8B1", "dice", () => { var (v, stop) = WidgetFactory.Dice(); AddWidget(v, stop); });
+            Item("\uE7AD", "compass", ShowCompass);
+            Item("\uE8EF", "calculator", () => { var (v, stop) = WidgetFactory.Calculator(); AddWidget(v, stop); });
             popup = MakePopup(_toolsBtn, root);
+        }
+
+        private void ShowCompass()
+        {
+            var c = new CompassWidget();
+            c.PlaceAt(new Point(Math.Max(200, BoardHost.ActualWidth / 2), Math.Max(200, BoardHost.ActualHeight / 2)));
+            c.DrawArc += (center, r, start, sweep) =>
+            {
+                var o = ToolsLayer.TranslatePoint(center, Ink);
+                int n = Math.Max(16, (int)(Math.Abs(sweep) * r / 3));
+                var pts = new System.Windows.Input.StylusPointCollection();
+                for (int i = 0; i <= n; i++)
+                {
+                    double a = start + sweep * i / n;
+                    pts.Add(new System.Windows.Input.StylusPoint(o.X + r * Math.Cos(a), o.Y + r * Math.Sin(a)));
+                }
+                var da = PenAttributes();
+                da.FitToCurve = false;
+                Ink.Strokes.Add(new System.Windows.Ink.Stroke(pts, da));
+            };
+            c.CloseRequested += () => ToolsLayer.Children.Remove(c);
+            ToolsLayer.Children.Add(c);
+            ShowToast(Loc.T("compassHint"));
         }
 
         // =====================================================================

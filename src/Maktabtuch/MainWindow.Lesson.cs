@@ -54,7 +54,7 @@ namespace Maktabtuch
             await Task.Delay(800);
             SaveVisual((FrameworkElement)games.Content, Path.Combine(dir, "games-setup.png"));
             int gi = 0;
-            foreach (var (game, players) in new[] { ("gMath", 2), ("gCount", 3), ("gOdd", 4), ("gLetter", 2), ("gSequence", 3), ("gCompare", 2) })
+            foreach (var (game, players) in new[] { ("gMath", 2), ("gCount", 3), ("gOdd", 4), ("gLetter", 2), ("gSequence", 3), ("gCompare", 2), ("gAlgebra", 2), ("gPhys", 3), ("gChem", 4) })
             {
                 games.StartForPreview(game, players);
                 await Task.Delay(500);
@@ -80,6 +80,20 @@ namespace Maktabtuch
             editor.Close();
             var mathWidget = WidgetFactory.MathExample(this);
             AddWidget(mathWidget.view, null);
+            var calc = WidgetFactory.Calculator();
+            AddWidget(calc.view, null);
+            ShowCompass();
+            if (ToolsLayer.Children.OfType<CompassWidget>().LastOrDefault() is CompassWidget cw)
+            {
+                cw.PlaceAt(new Point(BoardHost.ActualWidth * 0.7, BoardHost.ActualHeight * 0.55));
+                cw.DrawArcForPreview(0, 4.2);
+            }
+            var quiz = new QuizWindow { Owner = this };
+            quiz.Show();
+            await Task.Delay(800);
+            SaveVisual((FrameworkElement)quiz.Content, Path.Combine(dir, "tests-window.png"));
+            File.WriteAllText(Path.Combine(dir, "tests-size.txt"), $"{quiz.ActualWidth}x{quiz.ActualHeight} of {SystemParameters.WorkArea.Width}x{SystemParameters.WorkArea.Height}");
+            quiz.Close();
 
             foreach (var theme in new[] { "dark", "light" })
             {
