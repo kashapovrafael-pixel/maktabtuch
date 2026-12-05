@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -76,30 +77,20 @@ namespace Maktabtuch
             _lastMenu = popup;
         }
 
-        /// <summary>Миниатюра страницы: фон и линии (текущая страница — снимок доски целиком).</summary>
+        /// <summary>Миниатюра страницы: фон, линии и текст.</summary>
         private ImageSource Thumbnail(int index, double w, double h)
         {
             double bw = Math.Max(1, BoardHost.ActualWidth), bh = Math.Max(1, BoardHost.ActualHeight);
-            if (index == _current)
-            {
-                var rtb = new RenderTargetBitmap((int)(w * 2), (int)(h * 2), 96, 96, PixelFormats.Pbgra32);
-                var dv = new DrawingVisual();
-                using (var dc = dv.RenderOpen())
-                {
-                    dc.PushTransform(new ScaleTransform(w * 2 / bw, h * 2 / bh));
-                    dc.DrawRectangle(new VisualBrush(BoardHost), null, new Rect(0, 0, bw, bh));
-                }
-                rtb.Render(dv);
-                rtb.Freeze();
-                return rtb;
-            }
             var page = _pages[index];
+            // На текущей странице линии и текст лежат прямо на доске; инструменты (линейка и т.п.) не рисуем
+            var strokes = index == _current ? Ink.Strokes : page.Strokes;
+            var elements = index == _current ? Ink.Children.Cast<UIElement>().ToList() : page.Elements;
             var g = new DrawingGroup();
             using (var dc = g.Open())
             {
                 dc.DrawRectangle(BackgroundBrush(page.Background), null, new Rect(0, 0, bw, bh));
-                page.Strokes.Draw(dc);
-                foreach (var el in page.Elements)
+                strokes.Draw(dc);
+                foreach (var el in elements)
                     if (el is TextBox tb && !string.IsNullOrWhiteSpace(tb.Text))
                     {
                         double x = InkCanvas.GetLeft(tb), y = InkCanvas.GetTop(tb);
