@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Media;
@@ -143,35 +144,82 @@ namespace Maktabtuch
         //  Меню «Инструменты»
         // =====================================================================
 
+        /// <summary>Все инструменты из меню «Инструменты».</summary>
+        private List<(string glyph, string key, Action act)> ToolEntries() => new()
+        {
+            ("\uE7B3", "curtain", ShowCurtain),
+            ("\uE916", "timer", ShowTimer),
+            ("\uEB9F", "image", InsertImage),
+            ("\uEA90", "openPdf", OpenOwnPdf),
+            ("\uED5E", "ruler", () => AddWidget(WidgetFactory.Ruler(), null, true)),
+            ("\uE7AD", "protractor", () => AddWidget(WidgetFactory.Protractor(), null, true)),
+            ("\uE916", "stopwatch", () => { var (v, stop) = WidgetFactory.Stopwatch(); AddWidget(v, stop); }),
+            ("\uE716", "randomStudent", () => { var (v, stop) = WidgetFactory.RandomStudent(this); AddWidget(v, stop); }),
+            ("\uE8EF", "mathExample", () => { var (v, stop) = WidgetFactory.MathExample(this); AddWidget(v, stop); }),
+            ("\uE8B1", "dice", () => { var (v, stop) = WidgetFactory.Dice(); AddWidget(v, stop); }),
+            ("\uE72D", "collab", ShowCollab),
+            ("\uE70F", "compass", ShowCompass),
+            ("\uE8EF", "calculator", () => { var (v, stop) = WidgetFactory.Calculator(); AddWidget(v, stop); }),
+        };
+
+        private readonly List<Button> _favButtons = new();
+
+        /// <summary>Избранные инструменты — отдельные кнопки на панели сразу после «Инструменты».</summary>
+        private void RebuildFavorites()
+        {
+            foreach (var b in _favButtons) { Bar.Children.Remove(b); _labelKeys.Remove(b); }
+            _favButtons.Clear();
+            int at = Bar.Children.IndexOf(_toolsBtn) + 1;
+            var favs = Settings.Current.FavoriteList;
+            foreach (var (glyph, key, act) in ToolEntries().Where(t => favs.Contains(t.key)).OrderBy(t => favs.IndexOf(t.key)))
+            {
+                var b = MakeButton(glyph, key, act);
+                LabelOf(b).Text = Loc.T(key);
+                Bar.Children.Insert(at++, b);
+                _favButtons.Add(b);
+            }
+            ApplyIconSize();
+        }
+
         private void ShowToolsMenu()
         {
             Popup? popup = null;
-            var root = new StackPanel { Width = 320 };
+            var root = new StackPanel { Width = 380 };
+            root.Children.Add(new TextBlock { Text = Loc.T("favHint"), FontSize = 14, Opacity = 0.75, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8, 0, 8, 6) });
 
-            void Item(string glyph, string key, Action act)
+            foreach (var (glyph, key, act) in ToolEntries())
             {
                 var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 0, 8, 0) };
                 sp.Children.Add(new TextBlock { Text = glyph, FontFamily = (FontFamily)FindResource("IconFont"), FontSize = 24, Width = 40, VerticalAlignment = VerticalAlignment.Center });
                 sp.Children.Add(new TextBlock { Text = Loc.T(key), FontSize = 19, VerticalAlignment = VerticalAlignment.Center });
                 var b = new Button { Style = (Style)FindResource("MenuButton"), Content = sp };
-                b.Click += (_, _) => { popup!.IsOpen = false; act(); };
-                root.Children.Add(b);
-            }
+                var a = act;
+                b.Click += (_, _) => { popup!.IsOpen = false; a(); };
 
-            Item("", "curtain", ShowCurtain);
-            Item("", "timer", ShowTimer);
-            Item("", "image", InsertImage);
-            Item("", "openPdf", OpenOwnPdf);
-            Item("\uED5E", "ruler", () => AddWidget(WidgetFactory.Ruler(), null, true));
-            Item("\uE7AD", "protractor", () => AddWidget(WidgetFactory.Protractor(), null, true));
-            Item("\uE916", "stopwatch", () => { var (v, stop) = WidgetFactory.Stopwatch(); AddWidget(v, stop); });
-            Item("\uE716", "randomStudent", () => { var (v, stop) = WidgetFactory.RandomStudent(this); AddWidget(v, stop); });
-            Item("\uE8EF", "mathExample", () => { var (v, stop) = WidgetFactory.MathExample(this); AddWidget(v, stop); });
-            Item("\uE8B1", "dice", () => { var (v, stop) = WidgetFactory.Dice(); AddWidget(v, stop); });
-            Item("\uE716", "collab", ShowCollab);
-            Item("\uE7AD", "compass", ShowCompass);
-            Item("\uE8EF", "calculator", () => { var (v, stop) = WidgetFactory.Calculator(); AddWidget(v, stop); });
+                // Звёздочка: добавить в избранное на панель
+                bool fav = Settings.Current.FavoriteList.Contains(key);
+                var starText = new TextBlock { Text = fav ? "\uE735" : "\uE734", FontFamily = (FontFamily)FindResource("IconFont"), FontSize = 24, Foreground = new SolidColorBrush(fav ? Color.FromRgb(0xFF, 0xB3, 0x00) : Color.FromRgb(0x90, 0x9A, 0xA8)), HorizontalAlignment = HorizontalAlignment.Center };
+                var star = new Button { Style = (Style)FindResource("ToolButton"), MinWidth = 56, Width = 56, Height = 56, Content = starText, ToolTip = Loc.T("favAdd") };
+                var k = key;
+                star.Click += (_, _) =>
+                {
+                    var list = Settings.Current.FavoriteList;
+                    bool now = !list.Contains(k);
+                    if (now) list.Add(k); else list.Remove(k);
+                    Settings.Current.FavoriteList = list;
+                    Settings.Current.Save();
+                    starText.Text = now ? "\uE735" : "\uE734";
+                    starText.Foreground = new SolidColorBrush(now ? Color.FromRgb(0xFF, 0xB3, 0x00) : Color.FromRgb(0x90, 0x9A, 0xA8));
+                    RebuildFavorites();
+                };
+                var row = new DockPanel();
+                DockPanel.SetDock(star, Dock.Right);
+                row.Children.Add(star);
+                row.Children.Add(b);
+                root.Children.Add(row);
+            }
             popup = MakePopup(_toolsBtn, root);
+            _lastMenu = popup;
         }
 
         private void ShowCompass()

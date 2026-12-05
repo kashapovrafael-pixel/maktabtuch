@@ -275,6 +275,8 @@ namespace Maktabtuch
             ["errorShort"] = ("Ошибка (записана в журнал)", "Xato (jurnalga yozildi)", "Error (saved to the log)"),
             ["pages"] = ("Страницы", "Sahifalar", "Pages"),
             ["pagesHint"] = ("Нажмите на страницу, чтобы открыть её. Кнопки сверху действуют на текущую страницу (выделена синим).", "Ochish uchun sahifani bosing. Yuqoridagi tugmalar joriy sahifaga (ko'k bilan belgilangan) ta'sir qiladi.", "Tap a page to open it. The buttons above act on the current page (highlighted in blue)."),
+            ["favHint"] = ("Нажмите ☆ справа, чтобы вынести инструмент на панель (избранное).", "Asbobni panelga chiqarish uchun o'ngdagi ☆ ni bosing (sevimlilar).", "Tap ☆ on the right to put a tool on the toolbar (favorites)."),
+            ["favAdd"] = ("В избранное на панель", "Panelga (sevimlilar)", "Add to toolbar"),
             ["license"] = ("Лицензия", "Litsenziya", "License"),
             ["licDeviceCode"] = ("Код этого устройства", "Ushbu qurilma kodi", "This device's code"),
             ["licSendCode"] = ("Впишите название и отправьте его вместе с кодом продавцу (кнопка «Копировать» копирует оба). В ответ вы получите ключ лицензии.", "Nomni yozing va uni kod bilan birga sotuvchiga yuboring («Nusxalash» ikkalasini ham nusxalaydi). Javoban litsenziya kalitini olasiz.", "Enter a name and send it with the code to the seller (Copy copies both). You will get a license key back."),

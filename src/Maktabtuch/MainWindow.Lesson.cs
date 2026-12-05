@@ -105,6 +105,12 @@ namespace Maktabtuch
                 await Task.Delay(700);
                 if (_lastMenu?.Child is FrameworkElement pm) SaveVisual(pm, Path.Combine(dir, "pages-panel.png"));
                 if (_lastMenu != null) _lastMenu.IsOpen = false;
+                Settings.Current.Favorites = "compass,calculator,ruler";
+                RebuildFavorites();
+                ShowToolsMenu();
+                await Task.Delay(700);
+                if (_lastMenu?.Child is FrameworkElement tm) SaveVisual(tm, Path.Combine(dir, "tools-menu.png"));
+                if (_lastMenu != null) _lastMenu.IsOpen = false;
             }
             var lic = new Licensing.LicenseWindow();
             lic.Show();

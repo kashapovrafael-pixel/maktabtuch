@@ -97,6 +97,7 @@ namespace Maktabtuch
             Ink.SelectionResized += (_, _) => MarkDirty();
 
             ApplyDock(Settings.Current.Dock);
+            RebuildFavorites();
             ApplyIconSize();
             InitCurtain();
             InitTimer();

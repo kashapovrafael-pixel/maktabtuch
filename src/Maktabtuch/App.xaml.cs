@@ -126,6 +126,13 @@ namespace Maktabtuch
         public double DialogScale { get; set; } = 1.0;
         /// <summary>Пароль своей точки доступа Wi-Fi (создаётся один раз).</summary>
         public string HotspotPassword { get; set; } = "";
+        /// <summary>Избранные инструменты на панели (ключи через запятую).</summary>
+        public string Favorites { get; set; } = "";
+        public System.Collections.Generic.List<string> FavoriteList
+        {
+            get => new(Favorites.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+            set => Favorites = string.Join(",", value);
+        }
 
         private static string FilePath => Path.Combine(App.SettingsDir, "settings.txt");
 
@@ -148,6 +155,7 @@ namespace Maktabtuch
                             case "catalogUrl": s.CatalogUrl = val; break;
                             case "iconSize": s.IconSize = val is "S" or "L" ? val : "M"; break;
                             case "theme": s.Theme = val == "light" ? "light" : "dark"; break;
+                            case "favorites": s.Favorites = val; break;
                             case "hotspotPassword": s.HotspotPassword = val; break;
                             case "dialogScale": if (double.TryParse(val, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ds)) s.DialogScale = Math.Max(0.6, Math.Min(1.6, ds)); break;
                         }
@@ -162,7 +170,7 @@ namespace Maktabtuch
             try
             {
                 Directory.CreateDirectory(App.SettingsDir);
-                File.WriteAllText(FilePath, $"lang={Lang}\ndock={Dock}\ncatalogUrl={CatalogUrl}\niconSize={IconSize}\ntheme={Theme}\ndialogScale={DialogScale.ToString(System.Globalization.CultureInfo.InvariantCulture)}\nhotspotPassword={HotspotPassword}\n");
+                File.WriteAllText(FilePath, $"lang={Lang}\ndock={Dock}\ncatalogUrl={CatalogUrl}\niconSize={IconSize}\ntheme={Theme}\ndialogScale={DialogScale.ToString(System.Globalization.CultureInfo.InvariantCulture)}\nhotspotPassword={HotspotPassword}\nfavorites={Favorites}\n");
             }
             catch { /* не критично */ }
         }
