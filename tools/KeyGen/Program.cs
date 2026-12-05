@@ -41,9 +41,8 @@ namespace Maktabtuch.KeyGen
         private string _private = "", _public = "";
         private readonly TextBox _device = Input(), _name = Input(), _keyOut = Input(true), _pubOut = Input(true);
         private readonly TextBlock _deviceOk = new() { FontSize = 14, Margin = new Thickness(0, 4, 0, 0) };
-        private readonly RadioButton _forever = new() { Content = "Бессрочно", IsChecked = true, Foreground = Brushes.White, FontSize = 16, Margin = new Thickness(0, 0, 20, 0) };
-        private readonly RadioButton _until = new() { Content = "До даты:", Foreground = Brushes.White, FontSize = 16, Margin = new Thickness(0, 0, 10, 0) };
-        private readonly DatePicker _date = new() { SelectedDate = DateTime.Today.AddYears(1), FontSize = 15, Width = 160 };
+        private int _months = 12;
+        private readonly TextBlock _untilText = new() { FontSize = 15, Margin = new Thickness(0, 6, 0, 0) };
         private readonly TextBlock _msg = new() { FontSize = 15, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
         private readonly TextBlock _firstRun = new() { FontSize = 15, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xCA, 0x28)), Margin = new Thickness(0, 0, 0, 8) };
 
@@ -60,21 +59,38 @@ namespace Maktabtuch.KeyGen
             var root = new StackPanel { Margin = new Thickness(26, 20, 26, 20) };
             root.Children.Add(new TextBlock { Text = "Генератор ключей лицензии", FontSize = 26, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 14) });
 
-            root.Children.Add(Label("Код устройства (покупатель видит его в Maktabtuch → Меню → Лицензия)"));
+            var paste = Btn("Вставить из сообщения клиента", PasteRequest);
+            paste.HorizontalAlignment = HorizontalAlignment.Left;
+            root.Children.Add(paste);
+
+            root.Children.Add(Label("Название (школа, учебный центр или имя)"));
+            root.Children.Add(_name);
+
+            root.Children.Add(Label("Код устройства (клиент видит его в Maktabtuch → Меню → Лицензия)"));
             _device.FontFamily = new FontFamily("Consolas");
-            _device.FontSize = 20;
+            _device.FontSize = 22;
             _device.TextChanged += (_, _) => CheckDevice();
             root.Children.Add(_device);
             root.Children.Add(_deviceOk);
 
-            root.Children.Add(Label("Школа или владелец лицензии"));
-            root.Children.Add(_name);
-
-            root.Children.Add(Label("Срок действия"));
-            var exp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
-            exp.Children.Add(_forever); exp.Children.Add(_until); exp.Children.Add(_date);
-            _date.SelectedDateChanged += (_, _) => _until.IsChecked = true;
-            root.Children.Add(exp);
+            root.Children.Add(Label("Срок подписки"));
+            var periods = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
+            var periodButtons = new System.Collections.Generic.List<(Button b, int m)>();
+            void Mark()
+            {
+                foreach (var (b, m) in periodButtons) b.Background = m == _months ? Blue : new SolidColorBrush(Color.FromRgb(0x3A, 0x42, 0x4D));
+                _untilText.Text = $"Ключ будет действовать до {DateTime.Today.AddMonths(_months):dd.MM.yyyy}";
+                _untilText.Foreground = Muted;
+            }
+            foreach (var (m, t) in new[] { (1, "1 месяц"), (3, "3 месяца"), (6, "6 месяцев"), (12, "12 месяцев") })
+            {
+                var b = Btn(t, () => { _months = m; Mark(); });
+                periodButtons.Add((b, m));
+                periods.Children.Add(b);
+            }
+            root.Children.Add(periods);
+            root.Children.Add(_untilText);
+            Mark();
 
             var gen = Btn("Создать ключ", Generate, Blue);
             gen.Margin = new Thickness(0, 18, 0, 0);
@@ -148,19 +164,36 @@ namespace Maktabtuch.KeyGen
         {
             var dev = CheckDevice();
             if (dev == null) { Say("Введите правильный код устройства.", Red); return; }
-            if (string.IsNullOrWhiteSpace(_name.Text)) { Say("Укажите школу или владельца.", Red); return; }
-            DateTime? until = _until.IsChecked == true ? _date.SelectedDate : null;
-            if (until != null && until < DateTime.Today) { Say("Дата окончания уже прошла.", Red); return; }
-            var key = LicenseFormat.CreateKey(_private, dev, _name.Text, until);
+            if (string.IsNullOrWhiteSpace(_name.Text)) { Say("Укажите название клиента (для вашего списка).", Red); return; }
+            DateTime? until = DateTime.Today.AddMonths(_months);
+            var key = LicenseFormat.CreateKey(_private, dev, until);
             if (LicenseFormat.Verify(_public, key, dev) == null) { Say("Ошибка проверки ключа.", Red); return; }
             _keyOut.Text = key;
             try
             {
-                if (!File.Exists(LogPath)) File.WriteAllText(LogPath, "Дата;Владелец;Код устройства;Срок;Ключ\n", Encoding.UTF8);
-                File.AppendAllText(LogPath, $"{DateTime.Now:dd.MM.yyyy HH:mm};{_name.Text.Replace(";", ",")};{LicenseFormat.DeviceCode(dev)};{(until?.ToString("dd.MM.yyyy") ?? "бессрочно")};{key}\n", Encoding.UTF8);
+                if (!File.Exists(LogPath)) File.WriteAllText(LogPath, "\uFEFFДата;Клиент;Код устройства;Месяцев;До;Ключ\n", Encoding.UTF8);
+                File.AppendAllText(LogPath, $"{DateTime.Now:dd.MM.yyyy HH:mm};{_name.Text.Replace(";", ",")};{LicenseFormat.DeviceCode(dev)};{_months};{until:dd.MM.yyyy};{key}\n", Encoding.UTF8);
             }
             catch { }
             Say("Ключ создан. Отправьте его покупателю текстом или файлом.", Green);
+        }
+
+        /// <summary>Клиент присылает две строки: название и код. Разбираем текст из буфера обмена.</summary>
+        private void PasteRequest()
+        {
+            string text;
+            try { text = Clipboard.GetText(); } catch { return; }
+            var lines = text.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
+            var codeLine = lines.LastOrDefault(l => LicenseFormat.ParseDeviceCode(l) != null);
+            if (codeLine == null)
+            {
+                var m = System.Text.RegularExpressions.Regex.Match(text, @"[0-9A-Za-z]{4}-[0-9A-Za-z]{4}-[0-9A-Za-z]{4}-[0-9A-Za-z]{4}");
+                if (m.Success) codeLine = m.Value;
+            }
+            if (codeLine != null) _device.Text = codeLine;
+            var name = lines.FirstOrDefault(l => l != codeLine);
+            if (name != null) _name.Text = name;
+            if (codeLine == null) Say("В скопированном тексте нет кода устройства.", Red);
         }
 
         private void SaveKeyFile()

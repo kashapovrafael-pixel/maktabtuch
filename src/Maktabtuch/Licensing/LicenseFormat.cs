@@ -7,19 +7,19 @@ using System.Text;
 namespace Maktabtuch.Licensing
 {
     /// <summary>Данные лицензии из ключа.</summary>
-    public record LicenseInfo(byte[] Device, string Licensee, DateTime? Expires);
+    public record LicenseInfo(byte[] Device, DateTime? Expires);
 
     /// <summary>
     /// Формат кода устройства и ключа лицензии. Общий для программы и генератора ключей.
-    /// Код устройства: 11 байт отпечатка + 1 байт проверки, 20 знаков Base32.
-    /// Ключ: версия, отпечаток, срок (дни от 2026-01-01, 0 — бессрочно), имя владельца, подпись ECDSA P-256.
+    /// Код устройства: 9 байт отпечатка + 1 байт проверки = 16 знаков Base32 (XXXX-XXXX-XXXX-XXXX).
+    /// Ключ: версия, отпечаток, срок (дни от 2026-01-01, 0 — бессрочно), подпись ECDSA P-256.
     /// Подписывает только генератор (секретный ключ у владельца), программа знает лишь открытый ключ.
     /// </summary>
     public static class LicenseFormat
     {
         private const string Alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // Crockford Base32
         private static readonly DateTime Epoch = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        public const int DeviceBytes = 11;
+        public const int DeviceBytes = 9;
 
         public static string Base32(byte[] data)
         {
@@ -57,11 +57,11 @@ namespace Maktabtuch.Licensing
 
         private static byte Check(byte[] device) => SHA256.HashData(device)[0];
 
-        /// <summary>Код устройства для показа: XXXXX-XXXXX-XXXXX-XXXXX.</summary>
+        /// <summary>Код устройства для показа: XXXX-XXXX-XXXX-XXXX.</summary>
         public static string DeviceCode(byte[] device)
         {
             var b = device.Take(DeviceBytes).Append(Check(device.Take(DeviceBytes).ToArray())).ToArray();
-            return Group(Base32(b));
+            return Group(Base32(b), 4);
         }
 
         /// <summary>Разбор кода устройства (с проверкой опечаток). null — код неверный.</summary>
@@ -73,25 +73,24 @@ namespace Maktabtuch.Licensing
             return Check(dev) == b[DeviceBytes] ? dev : null;
         }
 
-        private static byte[] Payload(byte[] device, string licensee, DateTime? expires)
+        private const byte Version = 2;
+        private const int PayloadLen = 1 + DeviceBytes + 2;
+
+        private static byte[] Payload(byte[] device, DateTime? expires)
         {
-            var name = Encoding.UTF8.GetBytes(licensee.Trim());
-            if (name.Length > 60) name = name.Take(60).ToArray();
             int days = expires is DateTime d ? Math.Max(1, (int)(d.Date - Epoch).TotalDays) : 0;
-            var p = new List<byte> { 1 };
-            p.AddRange(device);
+            var p = new List<byte> { Version };
+            p.AddRange(device.Take(DeviceBytes));
             p.Add((byte)(days >> 8)); p.Add((byte)(days & 0xFF));
-            p.Add((byte)name.Length);
-            p.AddRange(name);
             return p.ToArray();
         }
 
         /// <summary>Создать ключ (только в генераторе). privatePkcs8 — секретный ключ в Base64.</summary>
-        public static string CreateKey(string privatePkcs8, byte[] device, string licensee, DateTime? expires)
+        public static string CreateKey(string privatePkcs8, byte[] device, DateTime? expires)
         {
             using var ec = ECDsa.Create();
             ec.ImportPkcs8PrivateKey(Convert.FromBase64String(privatePkcs8), out _);
-            var payload = Payload(device, licensee, expires);
+            var payload = Payload(device, expires);
             var sig = ec.SignData(payload, HashAlgorithmName.SHA256);
             return Group(Base32(payload.Concat(sig).ToArray()));
         }
@@ -102,20 +101,16 @@ namespace Maktabtuch.Licensing
             try
             {
                 var b = FromBase32(key);
-                if (b == null || b.Length < 1 + DeviceBytes + 3 + 64 || b[0] != 1) return null;
-                int nameLen = b[1 + DeviceBytes + 2];
-                int payloadLen = 1 + DeviceBytes + 3 + nameLen;
-                if (b.Length < payloadLen + 64) return null;
-                var payload = b.Take(payloadLen).ToArray();
-                var sig = b.Skip(payloadLen).Take(64).ToArray();
+                if (b == null || b.Length < PayloadLen + 64 || b[0] != Version) return null;
+                var payload = b.Take(PayloadLen).ToArray();
+                var sig = b.Skip(PayloadLen).Take(64).ToArray();
                 using var ec = ECDsa.Create();
                 ec.ImportSubjectPublicKeyInfo(Convert.FromBase64String(publicSpki), out _);
                 if (!ec.VerifyData(payload, sig, HashAlgorithmName.SHA256)) return null;
                 var dev = payload.Skip(1).Take(DeviceBytes).ToArray();
                 if (!dev.SequenceEqual(device.Take(DeviceBytes))) return null;
                 int days = (payload[1 + DeviceBytes] << 8) | payload[2 + DeviceBytes];
-                var name = Encoding.UTF8.GetString(payload, 1 + DeviceBytes + 3, nameLen);
-                return new LicenseInfo(dev, name, days == 0 ? null : Epoch.AddDays(days));
+                return new LicenseInfo(dev, days == 0 ? null : Epoch.AddDays(days));
             }
             catch { return null; }
         }

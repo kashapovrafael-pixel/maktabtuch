@@ -20,6 +20,7 @@ namespace Maktabtuch.Licensing
             AcceptsReturn = true, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(6)
         };
         private readonly TextBlock _error = new() { Foreground = new SolidColorBrush(Color.FromRgb(0xE5, 0x39, 0x35)), FontSize = 15, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
+        private readonly TextBox _owner = new() { FontSize = 18, Padding = new Thickness(6), Margin = new Thickness(0, 4, 0, 0) };
         private readonly Button _continue;
         private LicenseState _state;
 
@@ -37,11 +38,19 @@ namespace Maktabtuch.Licensing
             root.Children.Add(new TextBlock { Text = Loc.T("license"), FontSize = 28, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 10) });
             root.Children.Add(_status);
 
+            root.Children.Add(Muted(Loc.T("licOwner")));
+            _owner.Text = LicenseManager.OwnerName;
+            _owner.LostFocus += (_, _) => LicenseManager.OwnerName = _owner.Text;
+            root.Children.Add(_owner);
+            root.Children.Add(new Border { Height = 12 });
+
             root.Children.Add(Muted(Loc.T("licDeviceCode")));
             var codeRow = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
             var copy = Btn(Loc.T("licCopy"), () =>
             {
-                try { Clipboard.SetText(LicenseManager.DeviceCode); _error.Text = ""; ShowInfo(Loc.T("licCopied")); } catch { }
+                LicenseManager.OwnerName = _owner.Text;
+                var text = (_owner.Text.Trim().Length > 0 ? _owner.Text.Trim() + "\n" : "") + LicenseManager.DeviceCode;
+                try { Clipboard.SetText(text); _error.Text = ""; ShowInfo(Loc.T("licCopied")); } catch { }
             });
             DockPanel.SetDock(copy, Dock.Right);
             codeRow.Children.Add(copy);
@@ -78,8 +87,8 @@ namespace Maktabtuch.Licensing
             {
                 case LicenseState.Licensed:
                     var lic = LicenseManager.Current!;
-                    _status.Text = string.Format(Loc.T("licActive"), lic.Licensee) +
-                        (lic.Expires is DateTime d ? " " + string.Format(Loc.T("licUntil"), d.ToString("dd.MM.yyyy")) : " " + Loc.T("licForever"));
+                    _status.Text = Loc.T("licActive") +
+                        (lic.Expires is DateTime d ? " " + string.Format(Loc.T("licUntil"), d.ToString("dd.MM.yyyy"), LicenseManager.DaysLeft()) : " " + Loc.T("licForever"));
                     _continue.Content = Text(Loc.T("licContinue"));
                     ((TextBlock)_continue.Content).SetResourceReference(TextBlock.ForegroundProperty, "ThemeFg");
                     _continue.Visibility = Visibility.Visible;
@@ -104,6 +113,7 @@ namespace Maktabtuch.Licensing
         private void TryActivate(string key)
         {
             if (string.IsNullOrWhiteSpace(key)) return;
+            LicenseManager.OwnerName = _owner.Text;
             var info = LicenseManager.Activate(key);
             if (info == null)
             {

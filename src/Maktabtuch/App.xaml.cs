@@ -53,7 +53,8 @@ namespace Maktabtuch
             }
             string? keyFile = e.Args.Length > 0 && e.Args[0].EndsWith(".mktkey", StringComparison.OrdinalIgnoreCase) ? e.Args[0] : null;
             var state = Licensing.LicenseManager.Check();
-            if (state != Licensing.LicenseState.Disabled && (state != Licensing.LicenseState.Licensed || keyFile != null))
+            bool endingSoon = state == Licensing.LicenseState.Licensed && Licensing.LicenseManager.DaysLeft() <= 7;
+            if (state != Licensing.LicenseState.Disabled && (state != Licensing.LicenseState.Licensed || keyFile != null || endingSoon))
             {
                 ShutdownMode = ShutdownMode.OnExplicitShutdown;
                 var lw = new Licensing.LicenseWindow(keyFile);

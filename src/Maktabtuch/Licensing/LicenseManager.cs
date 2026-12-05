@@ -95,6 +95,17 @@ namespace Maktabtuch.Licensing
             return info;
         }
 
+        /// <summary>Название школы или владельца, которое клиент вписал в окне лицензии.</summary>
+        public static string OwnerName
+        {
+            get { try { var f = Path.Combine(Dir, "owner.txt"); return File.Exists(f) ? File.ReadAllText(f).Trim() : ""; } catch { return ""; } }
+            set { try { File.WriteAllText(Path.Combine(Dir, "owner.txt"), value.Trim()); } catch { } }
+        }
+
+        /// <summary>Дней до конца подписки (int.MaxValue — бессрочно или нет лицензии).</summary>
+        public static int DaysLeft() =>
+            Current?.Expires is DateTime exp ? Math.Max(0, (int)Math.Ceiling((exp - Today()).TotalDays)) : int.MaxValue;
+
         // ---------- Пробный период ----------
 
         private const string RegPath = @"Software\Maktabtuch";
