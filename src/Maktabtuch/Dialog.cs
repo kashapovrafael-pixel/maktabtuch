@@ -21,7 +21,7 @@ namespace Maktabtuch
                 Background = new SolidColorBrush(Color.FromRgb(0x2A, 0x2F, 0x38)),
                 BorderBrush = new SolidColorBrush(Color.FromRgb(0x45, 0x4D, 0x5C)),
                 BorderThickness = new Thickness(1),
-                Topmost = owner.Topmost
+                Topmost = true
             };
             var root = new StackPanel { Margin = new Thickness(32), MaxWidth = 640 };
             root.Children.Add(new TextBlock
@@ -43,7 +43,7 @@ namespace Maktabtuch
                     Height = 60,
                     Margin = new Thickness(8, 0, 0, 0),
                     Background = new SolidColorBrush(i == 0 ? Color.FromRgb(0x16, 0x65, 0xC0) : Color.FromRgb(0x3A, 0x42, 0x50)),
-                    Content = new TextBlock { Text = buttons[i], FontSize = 19, Margin = new Thickness(12, 0, 12, 0) }
+                    Content = new TextBlock { Text = buttons[i], FontSize = 19, Foreground = Brushes.White, Margin = new Thickness(12, 0, 12, 0) }
                 };
                 b.Click += (_, _) => { result = index; win.Close(); };
                 row.Children.Add(b);
@@ -69,7 +69,7 @@ namespace Maktabtuch
                 Background = new SolidColorBrush(Color.FromRgb(0x2A, 0x2F, 0x38)),
                 BorderBrush = new SolidColorBrush(Color.FromRgb(0x45, 0x4D, 0x5C)),
                 BorderThickness = new Thickness(1),
-                Topmost = owner.Topmost
+                Topmost = true
             };
             var root = new StackPanel { Margin = new Thickness(32), Width = 620 };
             root.Children.Add(new TextBlock { Text = message, Foreground = Brushes.White, FontSize = 22, TextWrapping = TextWrapping.Wrap });
@@ -93,7 +93,7 @@ namespace Maktabtuch
                     Style = (Style)Application.Current.FindResource("ToolButton"),
                     MinWidth = 130, Height = 60, Margin = new Thickness(8, 0, 0, 0),
                     Background = new SolidColorBrush(ok ? Color.FromRgb(0x16, 0x65, 0xC0) : Color.FromRgb(0x3A, 0x42, 0x50)),
-                    Content = new TextBlock { Text = text, FontSize = 19, Margin = new Thickness(12, 0, 12, 0) }
+                    Content = new TextBlock { Text = text, FontSize = 19, Foreground = Brushes.White, Margin = new Thickness(12, 0, 12, 0) }
                 };
                 b.Click += (_, _) => { if (ok) result = box.Text; win.Close(); };
                 row.Children.Add(b);

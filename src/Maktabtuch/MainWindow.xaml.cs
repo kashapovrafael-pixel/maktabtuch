@@ -338,6 +338,9 @@ namespace Maktabtuch
             Title = $"{name}{(_dirty ? " *" : "")} — Maktabtuch";
         }
 
+        /// <summary>Сообщение об ошибке поверх доски, без блокировки программы.</summary>
+        public void ShowError(string message) => ShowToast("⚠ " + Loc.T("errorShort") + ": " + message);
+
         private void ShowToast(string text)
         {
             ToastText.Text = text;

@@ -272,6 +272,7 @@ namespace Maktabtuch
             ["collabStudents"] = ("Подключено: {0}", "Ulangan: {0}", "Connected: {0}"),
             ["collabAllowDraw"] = ("Ученики могут рисовать", "O'quvchilar chiza oladi", "Students can draw"),
             ["collabStop"] = ("Завершить", "Tugatish", "Stop"),
+            ["errorShort"] = ("Ошибка (записана в журнал)", "Xato (jurnalga yozildi)", "Error (saved to the log)"),
             ["license"] = ("Лицензия", "Litsenziya", "License"),
             ["licDeviceCode"] = ("Код этого устройства", "Ushbu qurilma kodi", "This device's code"),
             ["licSendCode"] = ("Впишите название и отправьте его вместе с кодом продавцу (кнопка «Копировать» копирует оба). В ответ вы получите ключ лицензии.", "Nomni yozing va uni kod bilan birga sotuvchiga yuboring («Nusxalash» ikkalasini ham nusxalaydi). Javoban litsenziya kalitini olasiz.", "Enter a name and send it with the code to the seller (Copy copies both). You will get a license key back."),

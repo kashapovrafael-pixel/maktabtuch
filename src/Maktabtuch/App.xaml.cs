@@ -30,6 +30,25 @@ namespace Maktabtuch
             Trace("start");
             AppDomain.CurrentDomain.UnhandledException += (_, ev) => Trace("unhandled: " + ev.ExceptionObject);
             Exit += (_, ev) => Trace("exit " + ev.ApplicationExitCode + "\n" + Environment.StackTrace);
+            // Все окна программы (тесты, игры, шаблоны, вопросы) всегда поверх доски и видны на экране
+            EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler((o, _) =>
+            {
+                if (o is not Window w || w is Maktabtuch.MainWindow) return;
+                if (w.Owner == null && MainWindow is Window main && main != w && main.IsLoaded) { try { w.Owner = main; } catch { } }
+                w.Topmost = true;
+                var wa = SystemParameters.WorkArea;
+                if (w.ActualWidth > 0 && (w.Left < wa.Left - 20 || w.Top < wa.Top - 20 || w.Left + 80 > wa.Right || w.Top + 80 > wa.Bottom))
+                {
+                    w.Left = wa.Left + Math.Max(0, (wa.Width - w.ActualWidth) / 2);
+                    w.Top = wa.Top + Math.Max(0, (wa.Height - w.ActualHeight) / 2);
+                }
+                w.Activate();
+            }));
+            // Esc закрывает любое дополнительное окно, даже если его не видно
+            EventManager.RegisterClassHandler(typeof(Window), UIElement.PreviewKeyDownEvent, new System.Windows.Input.KeyEventHandler((o, ke) =>
+            {
+                if (ke.Key == System.Windows.Input.Key.Escape && o is Window w && w is not Maktabtuch.MainWindow && w is not Licensing.LicenseWindow) { ke.Handled = true; w.Close(); }
+            }));
             Loc.Lang = Settings.Current.Lang;
             Theme.Apply(Settings.Current.Theme);
             Trace("theme");
@@ -83,8 +102,10 @@ namespace Maktabtuch
             catch { /* журнал не обязателен */ }
             if (ScreenshotMode) { e.Handled = true; return; }
             if (Environment.GetCommandLineArgs().Contains("--screenshot")) { e.Handled = true; return; }
-            MessageBox.Show(e.Exception.Message, "Maktabtuch", MessageBoxButton.OK, MessageBoxImage.Warning);
             e.Handled = true;
+            // Не модальное окно с ошибкой: оно не может спрятаться за доской и заблокировать программу
+            try { (MainWindow as MainWindow)?.ShowError(e.Exception.Message); }
+            catch { }
         }
     }
 
