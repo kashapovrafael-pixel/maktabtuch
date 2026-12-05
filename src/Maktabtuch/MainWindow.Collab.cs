@@ -111,7 +111,7 @@ namespace Maktabtuch
             // Сглаженная линия ручки: берём точки кривой, чтобы на телефоне она выглядела так же
             var pts = s.DrawingAttributes.FitToCurve ? s.GetBezierStylusPoints() : s.StylusPoints;
             var list = new List<int>(pts.Count * 2);
-            int lx = int.MinValue, ly = int.MinValue;
+            int lx = -100000, ly = -100000;
             foreach (var p in pts)
             {
                 int x = (int)Math.Round(Math.Clamp(p.X / w, -0.2, 1.2) * 10000), y = (int)Math.Round(Math.Clamp(p.Y / h, -0.2, 1.2) * 10000);
