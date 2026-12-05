@@ -43,7 +43,7 @@ namespace Maktabtuch
             {
                 Background = Brushes.Transparent,
                 Cursor = Cursors.SizeAll,
-                CornerRadius = new CornerRadius(10),
+                CornerRadius = new CornerRadius(20),
                 Child = dots,
                 ToolTip = Loc.T("moveBar")
             };
@@ -168,6 +168,7 @@ namespace Maktabtuch
             Item("\uE716", "randomStudent", () => { var (v, stop) = WidgetFactory.RandomStudent(this); AddWidget(v, stop); });
             Item("\uE8EF", "mathExample", () => { var (v, stop) = WidgetFactory.MathExample(this); AddWidget(v, stop); });
             Item("\uE8B1", "dice", () => { var (v, stop) = WidgetFactory.Dice(); AddWidget(v, stop); });
+            Item("\uE716", "collab", ShowCollab);
             Item("\uE7AD", "compass", ShowCompass);
             Item("\uE8EF", "calculator", () => { var (v, stop) = WidgetFactory.Calculator(); AddWidget(v, stop); });
             popup = MakePopup(_toolsBtn, root);

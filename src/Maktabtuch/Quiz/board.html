@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Maktabtuch</title>
+<style>
+  html,body{margin:0;height:100%;background:#20242b;font-family:-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+  #wrap{position:absolute;inset:0 0 64px 0;display:flex;align-items:center;justify-content:center}
+  canvas{background:#fff;border-radius:18px;box-shadow:0 4px 18px rgba(0,0,0,.35);touch-action:none}
+  #bar{position:absolute;left:0;right:0;bottom:0;height:64px;display:flex;align-items:center;justify-content:center;gap:10px;background:#2a2f38}
+  .c{width:40px;height:40px;border-radius:50%;border:3px solid transparent;cursor:pointer}
+  .c.on{border-color:#fff;box-shadow:0 0 0 2px #1665c0}
+  .w{height:40px;min-width:44px;border-radius:20px;border:0;background:#3a424d;color:#fff;font-size:15px;padding:0 12px}
+  .w.on{background:#1665c0}
+  #st{position:absolute;top:8px;left:50%;transform:translateX(-50%);color:#fff;background:rgba(0,0,0,.55);padding:6px 14px;border-radius:16px;font-size:14px;display:none}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="cv"></canvas></div>
+<div id="st"></div>
+<div id="bar"></div>
+<script>
+const T = {
+  ru:{view:"Только просмотр", lost:"Нет связи с доской…"},
+  uz:{view:"Faqat ko'rish", lost:"Doska bilan aloqa yo'q…"},
+  en:{view:"View only", lost:"Connection to the board lost…"}
+};
+let lang = "ru";
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const cid = Math.random().toString(36).slice(2, 12);
+let strokes = new Map(), order = [], version = 0, aspect = 16/9, canDraw = true;
+let pending = [], cur = null, color = '#1565C0', width = 30;
+const colors = ['#202124','#1565C0','#E53935','#43A047','#FB8C00'];
+const bar = document.getElementById('bar');
+colors.forEach((c,i) => { const d = document.createElement('div'); d.className = 'c' + (c===color?' on':''); d.style.background = c;
+  d.onclick = () => { color = c; [...bar.querySelectorAll('.c')].forEach(x=>x.classList.remove('on')); d.classList.add('on'); }; bar.appendChild(d); });
+[[15,'S'],[30,'M'],[60,'L']].forEach(([w,t]) => { const b = document.createElement('button'); b.className='w'+(w===width?' on':''); b.textContent=t;
+  b.onclick = () => { width = w; [...bar.querySelectorAll('.w')].forEach(x=>x.classList.remove('on')); b.classList.add('on'); }; bar.appendChild(b); });
+
+function fit(){
+  const wrap = document.getElementById('wrap'), W = wrap.clientWidth - 16, H = wrap.clientHeight - 16;
+  let w = W, h = W / aspect; if (h > H) { h = H; w = H * aspect; }
+  const dpr = window.devicePixelRatio || 1;
+  cv.style.width = w + 'px'; cv.style.height = h + 'px';
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  draw();
+}
+function line(s){
+  const p = s.p; if (!p || p.length < 2) return;
+  ctx.strokeStyle = s.c; ctx.globalAlpha = s.h ? 0.45 : 1;
+  ctx.lineWidth = Math.max(1, s.w * cv.width / 10000);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(p[0] * cv.width / 10000, p[1] * cv.height / 10000);
+  if (p.length === 2) ctx.lineTo(p[0] * cv.width / 10000 + 0.1, p[1] * cv.height / 10000);
+  for (let i = 2; i < p.length; i += 2) ctx.lineTo(p[i] * cv.width / 10000, p[i+1] * cv.height / 10000);
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+function draw(){
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  for (const id of order) { const s = strokes.get(id); if (s) line(s); }
+  pending.forEach(line); if (cur) line(cur);
+}
+function status(t){ const st = document.getElementById('st'); st.textContent = t; st.style.display = t ? 'block' : 'none'; }
+
+async function poll(){
+  try {
+    const r = await fetch('/api/board?since=' + version + '&cid=' + cid, {cache:'no-store'});
+    const d = await r.json();
+    lang = T[d.lang] ? d.lang : 'ru';
+    canDraw = d.draw; bar.style.visibility = canDraw ? 'visible' : 'hidden';
+    status(canDraw ? '' : T[lang].view);
+    if (d.reset) { strokes.clear(); order = []; }
+    let changed = d.reset;
+    if (Math.abs(d.aspect - aspect) > 0.001) { aspect = d.aspect; changed = true; fit(); }
+    for (const o of d.ops) {
+      if (o.t === 'add') { if (!strokes.has(o.id)) order.push(o.id); strokes.set(o.id, o); if (o.sid) pending = pending.filter(x => x.sid !== o.sid); }
+      else if (o.t === 'del') { strokes.delete(o.id); order = order.filter(x => x !== o.id); }
+      changed = true;
+    }
+    version = d.v;
+    if (changed) draw();
+  } catch (e) { status(T[lang].lost); }
+  setTimeout(poll, 350);
+}
+
+function pt(e){ const r = cv.getBoundingClientRect();
+  return [Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 10000), Math.round(Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) * 10000)]; }
+cv.addEventListener('pointerdown', e => { if (!canDraw) return; cv.setPointerCapture(e.pointerId);
+  cur = {p: pt(e), c: color, w: width, h: false, sid: cid + '-' + Date.now()}; draw(); });
+cv.addEventListener('pointermove', e => { if (!cur) return; const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  for (const ev of evs) { const q = pt(ev), n = cur.p.length; if (Math.abs(q[0]-cur.p[n-2]) + Math.abs(q[1]-cur.p[n-1]) > 8) cur.p.push(q[0], q[1]); } draw(); });
+function end(){ if (!cur) return; const s = cur; cur = null; pending.push(s); draw();
+  if (s.p.length > 3990) s.p = s.p.slice(0, 3990);
+  fetch('/api/draw', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(s)})
+    .catch(() => {}).finally(() => setTimeout(() => { pending = pending.filter(x => x !== s); draw(); }, 5000)); }
+cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+window.addEventListener('resize', fit);
+fit(); poll();
+</script>
+</body>
+</html>

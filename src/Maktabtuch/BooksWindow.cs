@@ -199,7 +199,7 @@ namespace Maktabtuch
                 }, icon: true));
             panel.Children.Add(row);
 
-            return new Border { Width = 300, Margin = new Thickness(8), Padding = new Thickness(16), CornerRadius = new CornerRadius(14), Background = Card, Child = panel };
+            return new Border { Width = 300, Margin = new Thickness(8), Padding = new Thickness(16), CornerRadius = new CornerRadius(24), Background = Card, Child = panel };
         }
 
         public const string NatlibUrl = "https://qr.natlib.uz/book/get/46?lang=ru";

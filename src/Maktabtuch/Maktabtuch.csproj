@@ -24,6 +24,7 @@
     <Resource Include="Assets\app.png" />
     <EmbeddedResource Include="Assets\catalog.json" LogicalName="catalog.json" />
     <EmbeddedResource Include="Quiz\student.html" LogicalName="student.html" />
+    <EmbeddedResource Include="Quiz\board.html" LogicalName="board.html" />
     <EmbeddedResource Include="Assets\license-public.txt" LogicalName="license-public.txt" />
   </ItemGroup>
 

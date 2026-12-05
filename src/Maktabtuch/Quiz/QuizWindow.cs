@@ -388,7 +388,7 @@ namespace Maktabtuch.Quiz
                     break;
             }
 
-            return new Border { Background = CardBg, CornerRadius = new CornerRadius(14), Padding = new Thickness(16), Margin = new Thickness(0, 10, 0, 0), Child = panel };
+            return new Border { Background = CardBg, CornerRadius = new CornerRadius(24), Padding = new Thickness(16), Margin = new Thickness(0, 10, 0, 0), Child = panel };
         }
 
         private void StartTest()

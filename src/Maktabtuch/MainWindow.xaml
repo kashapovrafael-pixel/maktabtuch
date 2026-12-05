@@ -56,7 +56,7 @@
 
                 <!-- Таймер -->
                 <Border x:Name="TimerPanel" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top"
-                        Margin="0,16,16,0" Background="#E6202430" CornerRadius="16" Padding="16,10">
+                        Margin="0,16,16,0" Background="#E6202430" CornerRadius="26" Padding="16,10">
                     <StackPanel>
                         <TextBlock x:Name="TimerText" Text="05:00" Foreground="White" FontSize="72" FontWeight="SemiBold"
                                    HorizontalAlignment="Center" FontFamily="Segoe UI"/>
@@ -67,7 +67,7 @@
                 <!-- Всплывающее уведомление -->
                 <Border x:Name="Toast" Visibility="Collapsed" IsHitTestVisible="False"
                         HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,24,0,0"
-                        Background="#E6202430" CornerRadius="12" Padding="24,12">
+                        Background="#E6202430" CornerRadius="24" Padding="24,12">
                     <TextBlock x:Name="ToastText" Foreground="White" FontSize="22"/>
                 </Border>
             </Grid>

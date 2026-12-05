@@ -37,7 +37,11 @@ namespace Maktabtuch
             await Task.Delay(1000);
             AddWidget(WidgetFactory.Ruler(), null, true);
             AddWidget(WidgetFactory.Protractor(), null, true);
-            if (MakeModelItem(new MktModel { Key = "mAnimalCell", X = 120, Y = 60, W = 460, H = 420 }) is UIElement item) ModelsLayer.Children.Add(item);
+            if (MakeModelItem(new MktModel { Key = "mAnimalCell", X = 120, Y = 60, W = 460, H = 420 }) is UIElement item)
+            {
+                ModelsLayer.Children.Add(item);
+                if (item is Model3DItem mi) mi.ShowControls();
+            }
             // Проверка распознавания: «1» и «0», нарисованные программно
             var test = new List<System.Windows.Ink.Stroke>
             {
@@ -93,6 +97,22 @@ namespace Maktabtuch
             await Task.Delay(600);
             SaveVisual((FrameworkElement)lic.Content, Path.Combine(dir, "license-window.png"));
             lic.Close();
+            ShowCollab();
+            Ink.Strokes.Add(new System.Windows.Ink.Stroke(new System.Windows.Input.StylusPointCollection(Enumerable.Range(0, 30).Select(i => new Point(700 + i * 12, 600 + 40 * Math.Sin(i / 4.0))))));
+            await Task.Delay(500);
+            if (_collab != null)
+            {
+                using var http = new System.Net.Http.HttpClient();
+                try
+                {
+                    File.WriteAllText(Path.Combine(dir, "collab-page.txt"), (await http.GetStringAsync($"http://127.0.0.1:{_collab.Port}/")).Length + " bytes\n" +
+                        await http.GetStringAsync($"http://127.0.0.1:{_collab.Port}/api/board?since=0&cid=test"));
+                    await http.PostAsync($"http://127.0.0.1:{_collab.Port}/api/draw", new System.Net.Http.StringContent("{\"p\":[1000,1000,3000,2000,5000,1000],\"c\":\"#E53935\",\"w\":40,\"sid\":\"t1\"}"));
+                    await Task.Delay(500);
+                    File.AppendAllText(Path.Combine(dir, "collab-page.txt"), "\n---\n" + await http.GetStringAsync($"http://127.0.0.1:{_collab.Port}/api/board?since=0&cid=test"));
+                }
+                catch (Exception ex) { File.WriteAllText(Path.Combine(dir, "collab-page.txt"), ex.ToString()); }
+            }
             var quiz = new QuizWindow { Owner = this };
             quiz.Show();
             await Task.Delay(800);

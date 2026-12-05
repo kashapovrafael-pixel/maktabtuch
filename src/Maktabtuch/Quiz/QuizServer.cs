@@ -63,7 +63,7 @@ namespace Maktabtuch.Quiz
             _ = AcceptLoop();
         }
 
-        public string Url => $"http://{LocalIp()}:{Port}/";
+        public string Url => $"http://{(Hotspot.Active && Hotspot.HotspotIp() is string h ? h : LocalIp())}:{Port}/";
 
         public static string LocalIp()
         {
@@ -122,7 +122,7 @@ namespace Maktabtuch.Quiz
             }
         }
 
-        private static async Task<(string? method, string? path, string body)> ReadRequest(NetworkStream s)
+        internal static async Task<(string? method, string? path, string body)> ReadRequest(NetworkStream s)
         {
             var buf = new byte[65536];
             int len = 0, headerEnd = -1;

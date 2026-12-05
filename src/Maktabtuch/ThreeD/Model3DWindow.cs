@@ -109,7 +109,7 @@ namespace Maktabtuch.ThreeD
             center.Children.Add(_title);
             _viewHost = new Border
             {
-                CornerRadius = new CornerRadius(16),
+                CornerRadius = new CornerRadius(26),
                 Background = new RadialGradientBrush(Color.FromRgb(0x3A, 0x44, 0x55), Color.FromRgb(0x1B, 0x1F, 0x27)),
                 Child = _view,
                 IsManipulationEnabled = true

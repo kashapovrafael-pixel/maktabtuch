@@ -509,7 +509,7 @@ namespace Maktabtuch
             var border = new Border
             {
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(14),
+                CornerRadius = new CornerRadius(26),
                 Padding = new Thickness(padding),
                 Child = scroll
             };

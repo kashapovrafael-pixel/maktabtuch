@@ -165,7 +165,7 @@ namespace Maktabtuch.Games
             bool sel = key.Length > 0 && _game == key;
             var card = new Border
             {
-                CornerRadius = new CornerRadius(18),
+                CornerRadius = new CornerRadius(28),
                 Background = sel ? Accent : CardBg,
                 Margin = new Thickness(8),
                 Padding = new Thickness(16),
@@ -309,7 +309,7 @@ namespace Maktabtuch.Games
             root.Children.Add(top);
             if (shared)
             {
-                _sharedQuestion = new Border { CornerRadius = new CornerRadius(16), Background = new SolidColorBrush(Color.FromRgb(0xFA, 0xFB, 0xFD)), Margin = new Thickness(14, 4, 14, 4), Padding = new Thickness(12), Height = 130 };
+                _sharedQuestion = new Border { CornerRadius = new CornerRadius(26), Background = new SolidColorBrush(Color.FromRgb(0xFA, 0xFB, 0xFD)), Margin = new Thickness(14, 4, 14, 4), Padding = new Thickness(12), Height = 130 };
                 DockPanel.SetDock(_sharedQuestion, Dock.Top);
                 root.Children.Add(_sharedQuestion);
             }
@@ -342,11 +342,11 @@ namespace Maktabtuch.Games
                 z.Options = new Grid { Height = 300 };
                 DockPanel.SetDock(z.Options, Dock.Bottom);
                 panel.Children.Add(z.Options);
-                z.Question = new Border { CornerRadius = new CornerRadius(14), Background = new SolidColorBrush(Color.FromRgb(0xFA, 0xFB, 0xFD)), Margin = new Thickness(0, 0, 0, 10), Padding = new Thickness(10) };
+                z.Question = new Border { CornerRadius = new CornerRadius(24), Background = new SolidColorBrush(Color.FromRgb(0xFA, 0xFB, 0xFD)), Margin = new Thickness(0, 0, 0, 10), Padding = new Thickness(10) };
                 panel.Children.Add(z.Question);
                 z.Root = new Border
                 {
-                    CornerRadius = new CornerRadius(18),
+                    CornerRadius = new CornerRadius(28),
                     Background = new SolidColorBrush(Color.FromArgb(0x55, color.R, color.G, color.B)),
                     BorderBrush = new SolidColorBrush(color),
                     BorderThickness = new Thickness(3),
@@ -462,7 +462,7 @@ namespace Maktabtuch.Games
                 int idx = i;
                 var tile = new Border
                 {
-                    CornerRadius = new CornerRadius(16),
+                    CornerRadius = new CornerRadius(26),
                     Background = new SolidColorBrush(Color.FromRgb(0x2F, 0x35, 0x40)),
                     Margin = new Thickness(5),
                     Child = new Viewbox
@@ -572,7 +572,7 @@ namespace Maktabtuch.Games
                 for (int k = 0; k < Characters.Count; k++)
                 {
                     int kind = k;
-                    var cell = new Border { CornerRadius = new CornerRadius(12), Margin = new Thickness(4), Padding = new Thickness(4), BorderThickness = new Thickness(3), Width = 86, Height = 86, Child = Characters.Draw(k, 70) };
+                    var cell = new Border { CornerRadius = new CornerRadius(20), Margin = new Thickness(4), Padding = new Thickness(4), BorderThickness = new Thickness(3), Width = 86, Height = 86, Child = Characters.Draw(k, 70) };
                     cells.Add(cell);
                     OnTap(cell, () =>
                     {
@@ -592,7 +592,7 @@ namespace Maktabtuch.Games
                 panel.Children.Add(new Viewbox { Child = choices, StretchDirection = StretchDirection.Both, VerticalAlignment = VerticalAlignment.Top, MaxHeight = 260 });
                 var zone = new Border
                 {
-                    CornerRadius = new CornerRadius(18),
+                    CornerRadius = new CornerRadius(28),
                     Background = new SolidColorBrush(Color.FromArgb(0x55, color.R, color.G, color.B)),
                     BorderBrush = new SolidColorBrush(color),
                     BorderThickness = new Thickness(3),
@@ -627,7 +627,7 @@ namespace Maktabtuch.Games
                 var color = PlayerColors[z.Index];
                 var row = new Border
                 {
-                    CornerRadius = new CornerRadius(14),
+                    CornerRadius = new CornerRadius(24),
                     Background = new SolidColorBrush(Color.FromArgb(0x66, color.R, color.G, color.B)),
                     BorderBrush = new SolidColorBrush(color),
                     BorderThickness = new Thickness(2),

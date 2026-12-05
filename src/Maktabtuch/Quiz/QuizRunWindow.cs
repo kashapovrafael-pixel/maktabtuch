@@ -62,7 +62,7 @@ namespace Maktabtuch.Quiz
             root.Children.Add(actions);
 
             // Слева — QR-код и адрес
-            var left = new StackPanel { Width = 420, Margin = new Thickness(0, 0, 24, 0) };
+            var left = new StackPanel { MinWidth = 420, Margin = new Thickness(0, 0, 24, 0) };
             DockPanel.SetDock(left, Dock.Left);
             root.Children.Add(left);
 
@@ -76,16 +76,8 @@ namespace Maktabtuch.Quiz
                 _server.Changed += () => Dispatcher.BeginInvoke(() => { if (!_refresh.IsEnabled) _refresh.Start(); });
                 _refresh.Tick += (_, _) => { _refresh.Stop(); Render(); };
 
-                var url = _server.Url;
-                left.Children.Add(new Border
-                {
-                    Background = Brushes.White,
-                    CornerRadius = new CornerRadius(16),
-                    Padding = new Thickness(16),
-                    Child = new Image { Source = Qr(url), Width = 380, Height = 380, Stretch = Stretch.Uniform }
-                });
-                left.Children.Add(new TextBlock { Text = url, Foreground = Fg, FontSize = 30, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 16, 0, 8), TextWrapping = TextWrapping.Wrap });
-                left.Children.Add(new TextBlock { Text = Loc.T("joinHint"), Foreground = Muted, FontSize = 18, TextWrapping = TextWrapping.Wrap });
+                var server = _server;
+                left.Children.Add(new JoinPanel(() => server.Url, 380, Loc.T("joinHint")));
             }
             catch (Exception ex)
             {
@@ -181,7 +173,7 @@ namespace Maktabtuch.Quiz
                         card.Children.Add(row);
                     }
                 }
-                _right.Children.Add(new Border { Background = CardBg, CornerRadius = new CornerRadius(14), Padding = new Thickness(16), Margin = new Thickness(0, 0, 0, 10), Child = card });
+                _right.Children.Add(new Border { Background = CardBg, CornerRadius = new CornerRadius(24), Padding = new Thickness(16), Margin = new Thickness(0, 0, 0, 10), Child = card });
             }
 
             // Ведомость
@@ -209,7 +201,7 @@ namespace Maktabtuch.Quiz
                 Cell(Grading.Grade(r.Score, total).ToString(), rowIdx, 2, true);
                 rowIdx++;
             }
-            _right.Children.Add(new Border { Background = CardBg, CornerRadius = new CornerRadius(14), Padding = new Thickness(16), Child = table });
+            _right.Children.Add(new Border { Background = CardBg, CornerRadius = new CornerRadius(24), Padding = new Thickness(16), Child = table });
         }
 
         private void Export()

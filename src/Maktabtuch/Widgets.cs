@@ -376,7 +376,7 @@ namespace Maktabtuch
         private static Border Panel(UIElement content) => new()
         {
             Background = new SolidColorBrush(Color.FromArgb(0xEE, 0x20, 0x24, 0x30)),
-            CornerRadius = new CornerRadius(16),
+            CornerRadius = new CornerRadius(26),
             Padding = new Thickness(18, 46, 18, 14),
             Child = content
         };
