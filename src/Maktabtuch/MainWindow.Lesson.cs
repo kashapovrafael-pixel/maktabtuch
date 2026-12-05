@@ -100,6 +100,11 @@ namespace Maktabtuch
                     File.WriteAllText(Path.Combine(dir, "templates.txt"), log.ToString());
                 }
                 SaveVisual(RootGrid, Path.Combine(dir, "template-last.png"));
+                GoToPage(1);
+                ShowPagesPanel();
+                await Task.Delay(700);
+                if (_lastMenu?.Child is FrameworkElement pm) SaveVisual(pm, Path.Combine(dir, "pages-panel.png"));
+                if (_lastMenu != null) _lastMenu.IsOpen = false;
             }
             var lic = new Licensing.LicenseWindow();
             lic.Show();

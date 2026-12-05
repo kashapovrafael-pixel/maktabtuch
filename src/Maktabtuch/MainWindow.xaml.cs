@@ -281,7 +281,8 @@ namespace Maktabtuch
                 Background = new SolidColorBrush(Color.FromRgb(0x15, 0x65, 0xC0)),
                 Content = _pageLabel, VerticalAlignment = VerticalAlignment.Center
             };
-            pageBtn.Click += (_, _) => AskPageNumber();
+            _pageBtn = pageBtn;
+            pageBtn.Click += (_, _) => ShowPagesPanel();
             Bar.Children.Add(pageBtn);
             Bar.Children.Add(MakeButton("", "", () => GoToPage(_current + 1)));
             Bar.Children.Add(MakeButton("", "addPage", AddPage));
