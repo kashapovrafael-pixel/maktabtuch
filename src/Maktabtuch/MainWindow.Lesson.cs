@@ -88,6 +88,11 @@ namespace Maktabtuch
                 cw.PlaceAt(new Point(BoardHost.ActualWidth * 0.7, BoardHost.ActualHeight * 0.55));
                 cw.DrawArcForPreview(0, 4.2);
             }
+            var lic = new Licensing.LicenseWindow();
+            lic.Show();
+            await Task.Delay(600);
+            SaveVisual((FrameworkElement)lic.Content, Path.Combine(dir, "license-window.png"));
+            lic.Close();
             var quiz = new QuizWindow { Owner = this };
             quiz.Show();
             await Task.Delay(800);

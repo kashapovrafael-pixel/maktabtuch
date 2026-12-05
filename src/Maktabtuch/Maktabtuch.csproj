@@ -24,11 +24,13 @@
     <Resource Include="Assets\app.png" />
     <EmbeddedResource Include="Assets\catalog.json" LogicalName="catalog.json" />
     <EmbeddedResource Include="Quiz\student.html" LogicalName="student.html" />
+    <EmbeddedResource Include="Assets\license-public.txt" LogicalName="license-public.txt" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="QRCoder" Version="1.9.0" />
     <PackageReference Include="SharpGLTF.Core" Version="1.0.7" />
+    <PackageReference Include="System.Management" Version="10.0.0" />
   </ItemGroup>
 
 </Project>

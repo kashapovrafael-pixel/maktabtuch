@@ -37,6 +37,10 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 Source: "..\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[Dirs]
+; Общая папка лицензии для всех пользователей компьютера
+Name: "{commonappdata}\Maktabtuch"; Permissions: users-modify; Flags: uninsneveruninstall
+
 [Icons]
 Name: "{group}\Maktabtuch"; Filename: "{app}\Maktabtuch.exe"
 Name: "{group}\{cm:UninstallProgram,Maktabtuch}"; Filename: "{uninstallexe}"
@@ -55,6 +59,10 @@ Root: HKA; Subkey: "Software\Classes\.mktgame"; ValueType: string; ValueName: ""
 Root: HKA; Subkey: "Software\Classes\Maktabtuch.Game"; ValueType: string; ValueName: ""; ValueData: "Maktabtuch Game"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\Maktabtuch.Game\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Maktabtuch.exe,0"
 Root: HKA; Subkey: "Software\Classes\Maktabtuch.Game\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Maktabtuch.exe"" ""%1"""
+Root: HKA; Subkey: "Software\Classes\.mktkey"; ValueType: string; ValueName: ""; ValueData: "Maktabtuch.License"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\Maktabtuch.License"; ValueType: string; ValueName: ""; ValueData: "Maktabtuch License"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\Maktabtuch.License\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Maktabtuch.exe,0"
+Root: HKA; Subkey: "Software\Classes\Maktabtuch.License\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Maktabtuch.exe"" ""%1"""
 
 [Run]
 ; Разрешаем ученикам подключаться к тесту по Wi-Fi класса

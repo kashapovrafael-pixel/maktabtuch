@@ -732,6 +732,7 @@ namespace Maktabtuch
             Item("", "saveAs", () => Save(true));
             Item("", "export", ExportPng);
             Item("\uEA90", "exportPdf", () => _ = ExportPdfAsync());
+            Item("\uE8D7", "license", () => new Licensing.LicenseWindow { Owner = this }.ShowDialog());
 
             root.Children.Add(PopupHeader(Loc.T("background")));
             var bgRow = new WrapPanel();

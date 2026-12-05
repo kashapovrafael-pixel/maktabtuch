@@ -39,7 +39,19 @@ namespace Maktabtuch
                 win.Show();
                 return;
             }
+            string? keyFile = e.Args.Length > 0 && e.Args[0].EndsWith(".mktkey", StringComparison.OrdinalIgnoreCase) ? e.Args[0] : null;
+            var state = Licensing.LicenseManager.Check();
+            if (state != Licensing.LicenseState.Disabled && (state != Licensing.LicenseState.Licensed || keyFile != null))
+            {
+                ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                var lw = new Licensing.LicenseWindow(keyFile);
+                lw.ShowDialog();
+                if (!lw.CanContinue) { Shutdown(); return; }
+                ShutdownMode = ShutdownMode.OnMainWindowClose;
+            }
+            MainWindow = win;
             win.Show();
+            if (keyFile != null) return;
             if (e.Args.Length > 0 && File.Exists(e.Args[0]) && e.Args[0].EndsWith(".mktgame", StringComparison.OrdinalIgnoreCase))
                 win.OpenGameFile(e.Args[0]);
             else if (e.Args.Length > 0 && File.Exists(e.Args[0]) && e.Args[0].EndsWith(".mkttest", StringComparison.OrdinalIgnoreCase))

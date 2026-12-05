@@ -30,6 +30,15 @@ jobs:
           -p:Version=${{ env.APP_VERSION }}
           -o publish
 
+      - name: Publish key generator (single file)
+        run: >
+          dotnet publish tools/KeyGen/Maktabtuch.KeyGen.csproj -c Release -r win-x64
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:Version=${{ env.APP_VERSION }}
+          -o keygen
+
       - name: Render 3D model previews
         continue-on-error: true
         shell: pwsh
@@ -91,6 +100,7 @@ jobs:
           & "$env:ISCC" "/DAppVersion=$env:APP_VERSION" installer\maktabtuch.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Compress-Archive -Path publish\* -DestinationPath "out\Maktabtuch-Portable-$env:APP_VERSION.zip"
+          Copy-Item keygen\Maktabtuch-KeyGen.exe "out\Maktabtuch-KeyGen-$env:APP_VERSION.exe"
           Get-ChildItem out
 
       - name: Sign installer (SSL.com eSigner)
@@ -131,3 +141,5 @@ jobs:
             (установщик пока без цифровой подписи).
 
             `Maktabtuch-Portable-*.zip` — версия без установки: распакуйте и запустите `Maktabtuch.exe`.
+
+            `Maktabtuch-KeyGen-*.exe` — генератор ключей лицензии, только для владельца. Покупателям не отправлять.

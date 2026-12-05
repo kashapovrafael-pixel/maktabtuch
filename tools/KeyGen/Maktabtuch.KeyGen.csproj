@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyName>Maktabtuch-KeyGen</AssemblyName>
+    <RootNamespace>Maktabtuch.KeyGen</RootNamespace>
+    <ApplicationIcon>..\..\src\Maktabtuch\Assets\app.ico</ApplicationIcon>
+    <Product>Maktabtuch KeyGen</Product>
+    <Company>Maktabtuch</Company>
+    <SatelliteResourceLanguages>ru</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\src\Maktabtuch\Licensing\LicenseFormat.cs" Link="LicenseFormat.cs" />
+  </ItemGroup>
+
+</Project>
