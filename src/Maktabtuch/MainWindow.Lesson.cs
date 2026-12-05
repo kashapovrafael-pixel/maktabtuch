@@ -93,6 +93,24 @@ namespace Maktabtuch
                 cw.DrawArcForPreview(0, 4.2);
             }
             Theme.Apply("light"); // окна должны читаться и в светлой теме
+            {
+                var tw = BuildTemplatesWindow(_ => { }, out _);
+                tw.Owner = this;
+                tw.Show();
+                await Task.Delay(700);
+                SaveVisual((FrameworkElement)tw.Content, Path.Combine(dir, "templates.png"));
+                tw.Close();
+                var log = new StringBuilder();
+                foreach (var t in Templates())
+                {
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                    ApplyTemplate(t);
+                    await Task.Delay(300);
+                    log.AppendLine($"{t.Key}: {sw.ElapsedMilliseconds} ms, pages {_pages.Count}");
+                    File.WriteAllText(Path.Combine(dir, "templates.txt"), log.ToString());
+                }
+                SaveVisual(RootGrid, Path.Combine(dir, "template-last.png"));
+            }
             var lic = new Licensing.LicenseWindow();
             lic.Show();
             await Task.Delay(600);
@@ -485,6 +503,23 @@ namespace Maktabtuch
 
         private void ShowTemplates()
         {
+            var win = BuildTemplatesWindow(t => { }, out var getChosen);
+            win.ShowDialog();
+            var chosen = getChosen();
+            if (chosen == null || !ConfirmDiscard()) return;
+            ApplyTemplate(chosen);
+        }
+
+        private void ApplyTemplate(LessonTemplate chosen)
+        {
+            double w = BoardHost.ActualWidth > 0 ? BoardHost.ActualWidth : 1600, h = BoardHost.ActualHeight > 0 ? BoardHost.ActualHeight : 900;
+            ResetDocument(chosen.Build(w, h), null);
+            SetTool(Tool.Pen);
+        }
+
+        private Window BuildTemplatesWindow(Action<LessonTemplate> _, out Func<LessonTemplate?> getChosen)
+        {
+            var wa = SystemParameters.WorkArea;
             var win = new Window
             {
                 Owner = this,
@@ -494,11 +529,14 @@ namespace Maktabtuch
                 Background = new SolidColorBrush(Color.FromRgb(0x23, 0x28, 0x30)),
                 BorderBrush = new SolidColorBrush(Color.FromRgb(0x45, 0x4D, 0x5C)),
                 BorderThickness = new Thickness(1),
-                SizeToContent = SizeToContent.WidthAndHeight,
+                // Без SizeToContent: размер окна задан заранее, чтобы разметка не «качалась»
+                Width = Math.Min(1100, wa.Width * 0.92),
+                Height = Math.Min(820, wa.Height * 0.9),
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 Topmost = Topmost
             };
             LessonTemplate? chosen = null;
+            getChosen = () => chosen;
             var root = new StackPanel { Margin = new Thickness(24) };
             var header = new DockPanel { Margin = new Thickness(0, 0, 0, 14) };
             var close = QuizWindow.Danger(QuizWindow.Btn("", Loc.T("close"), () => win.Close(), iconOnly: true));
@@ -506,7 +544,7 @@ namespace Maktabtuch
             header.Children.Add(close);
             header.Children.Add(new TextBlock { Text = Loc.T("tplTitle"), Foreground = QuizWindow.Fg, FontSize = 30, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
             root.Children.Add(header);
-            var grid = new WrapPanel { MaxWidth = 1020 };
+            var grid = new WrapPanel();
             foreach (var t in Templates())
             {
                 var tpl = t;
@@ -524,12 +562,8 @@ namespace Maktabtuch
                 grid.Children.Add(b);
             }
             root.Children.Add(grid);
-            win.Content = root;
-            win.ShowDialog();
-            if (chosen == null || !ConfirmDiscard()) return;
-            double w = BoardHost.ActualWidth > 0 ? BoardHost.ActualWidth : 1600, h = BoardHost.ActualHeight > 0 ? BoardHost.ActualHeight : 900;
-            ResetDocument(chosen.Build(w, h), null);
-            SetTool(Tool.Pen);
+            win.Content = new ScrollViewer { Content = root, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, PanningMode = PanningMode.VerticalOnly };
+            return win;
         }
 
         // =====================================================================
