@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Windows;
 using System.Windows.Threading;
 
@@ -21,9 +22,19 @@ namespace Maktabtuch
                 Shutdown();
                 return;
             }
+            void Trace(string m)
+            {
+                if (e.Args.Length == 2 && e.Args[0] == "--screenshot")
+                    try { Directory.CreateDirectory(e.Args[1]); File.AppendAllText(Path.Combine(e.Args[1], "trace.txt"), $"{DateTime.Now:HH:mm:ss.fff} {m}\n"); } catch { }
+            }
+            Trace("start");
+            AppDomain.CurrentDomain.UnhandledException += (_, ev) => Trace("unhandled: " + ev.ExceptionObject);
+            Exit += (_, ev) => Trace("exit " + ev.ApplicationExitCode + "\n" + Environment.StackTrace);
             Loc.Lang = Settings.Current.Lang;
             Theme.Apply(Settings.Current.Theme);
+            Trace("theme");
             var win = new MainWindow();
+            Trace("window");
             if (e.Args.Length == 2 && e.Args[0] == "--screenshot")
             {
                 ScreenshotMode = true;
@@ -32,6 +43,7 @@ namespace Maktabtuch
                 win.Height = 900;
                 win.Loaded += async (_, _) =>
                 {
+                    Trace("loaded");
                     try { await win.CaptureScreensAsync(e.Args[1]); }
                     catch (Exception ex) { File.WriteAllText(Path.Combine(e.Args[1], "error.txt"), ex.ToString()); }
                     Shutdown();
@@ -69,6 +81,7 @@ namespace Maktabtuch
             }
             catch { /* журнал не обязателен */ }
             if (ScreenshotMode) { e.Handled = true; return; }
+            if (Environment.GetCommandLineArgs().Contains("--screenshot")) { e.Handled = true; return; }
             MessageBox.Show(e.Exception.Message, "Maktabtuch", MessageBoxButton.OK, MessageBoxImage.Warning);
             e.Handled = true;
         }
