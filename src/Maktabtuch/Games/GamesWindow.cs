@@ -77,7 +77,7 @@ namespace Maktabtuch.Games
             _timer?.Stop();
             var root = new DockPanel { Margin = new Thickness(24) };
             var header = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
-            var close = Btn("", Loc.T("close"), Close, iconOnly: true);
+            var close = Quiz.QuizWindow.Danger(Btn("", Loc.T("close"), Close, iconOnly: true));
             DockPanel.SetDock(close, Dock.Right);
             header.Children.Add(close);
             header.Children.Add(new TextBlock { Text = Loc.T("games"), Foreground = Fg, FontSize = 34, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
@@ -296,7 +296,7 @@ namespace Maktabtuch.Games
             }
             var root = new DockPanel();
             var top = new DockPanel { Margin = new Thickness(16, 10, 16, 6) };
-            var stop = Btn("", Loc.T("gStop"), () => Finish(zones));
+            var stop = Quiz.QuizWindow.Danger(Btn("", Loc.T("gStop"), () => Finish(zones)));
             DockPanel.SetDock(stop, Dock.Right);
             top.Children.Add(stop);
             var clock = new TextBlock { Foreground = Fg, FontSize = 40, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -652,7 +652,7 @@ namespace Maktabtuch.Games
             var other = Btn("", Loc.T("gOther"), ShowSetup);
             other.Margin = new Thickness(10, 0, 0, 0);
             buttons.Children.Add(other);
-            var close = Btn("", Loc.T("close"), Close);
+            var close = Quiz.QuizWindow.Danger(Btn("", Loc.T("close"), Close));
             close.Margin = new Thickness(10, 0, 0, 0);
             buttons.Children.Add(close);
             root.Children.Add(buttons);

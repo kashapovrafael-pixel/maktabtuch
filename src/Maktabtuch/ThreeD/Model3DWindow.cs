@@ -71,7 +71,7 @@ namespace Maktabtuch.ThreeD
             var root = new DockPanel { Margin = new Thickness(20) };
 
             var header = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
-            var close = Btn("", Loc.T("close"), () => Close(), iconOnly: true);
+            var close = Quiz.QuizWindow.Danger(Btn("", Loc.T("close"), () => Close(), iconOnly: true));
             DockPanel.SetDock(close, Dock.Right);
             header.Children.Add(close);
             header.Children.Add(new TextBlock { Text = Loc.T("models3d"), Foreground = Fg, FontSize = 32, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });

@@ -267,13 +267,20 @@ namespace Maktabtuch
             Bar.Children.Add(MakeButton("", "", () => GoToPage(_current - 1)));
             _pageLabel = new TextBlock
             {
-                Foreground = new SolidColorBrush(Color.FromRgb(0xE8, 0xEC, 0xF2)),
-                FontSize = 20,
+                Foreground = Brushes.White,
+                FontSize = 22,
+                FontWeight = FontWeights.Bold,
                 VerticalAlignment = VerticalAlignment.Center,
                 MinWidth = 90,
                 TextAlignment = TextAlignment.Center
             };
-            var pageBtn = new Button { Style = (Style)FindResource("ToolButton"), Content = _pageLabel, MinWidth = 96 };
+            // Номер страницы — синяя «таблетка», заметная в любой теме
+            var pageBtn = new Button
+            {
+                Style = (Style)FindResource("ToolButton"), MinWidth = 110, Height = 52, Padding = new Thickness(14, 4, 14, 4),
+                Background = new SolidColorBrush(Color.FromRgb(0x15, 0x65, 0xC0)),
+                Content = _pageLabel, VerticalAlignment = VerticalAlignment.Center
+            };
             pageBtn.Click += (_, _) => AskPageNumber();
             Bar.Children.Add(pageBtn);
             Bar.Children.Add(MakeButton("", "", () => GoToPage(_current + 1)));

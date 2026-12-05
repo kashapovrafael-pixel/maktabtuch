@@ -15,7 +15,16 @@ namespace Maktabtuch.Quiz
         public static readonly Brush CardBg = new SolidColorBrush(Color.FromRgb(0x2F, 0x35, 0x40));
         public static readonly Brush Accent = new SolidColorBrush(Color.FromRgb(0x16, 0x65, 0xC0));
         public static readonly Brush Green = new SolidColorBrush(Color.FromRgb(0x2E, 0x7D, 0x32));
-        public static readonly Brush ButtonBg = new SolidColorBrush(Color.FromRgb(0x33, 0x3A, 0x46));
+        public static readonly Brush ButtonBg = new SolidColorBrush(Color.FromRgb(0x3F, 0x48, 0x57));
+        public static readonly Brush DangerBg = new SolidColorBrush(Color.FromRgb(0xE5, 0x39, 0x35));
+
+        /// <summary>Красная кнопка (закрыть, завершить).</summary>
+        public static Button Danger(Button b)
+        {
+            b.Background = DangerBg;
+            b.Foreground = Brushes.White;
+            return b;
+        }
 
         private List<QuizData> _quizzes = new();
         private QuizData? _current;
@@ -88,6 +97,13 @@ namespace Maktabtuch.Quiz
             w.MinWidth = 640;
             w.MinHeight = 420;
             w.ResizeMode = ResizeMode.CanResizeWithGrip;
+            // Эти окна всегда тёмные: текст кнопок светлый в любой теме
+            w.Resources["ThemeFg"] = new SolidColorBrush(Color.FromRgb(0xF2, 0xF4, 0xF8));
+            w.Resources["ThemeMuted"] = new SolidColorBrush(Color.FromRgb(0xC8, 0xD0, 0xDC));
+            w.Resources["ThemePressed"] = new SolidColorBrush(Color.FromRgb(0x55, 0x60, 0x72));
+            w.Resources["ThemeBar"] = new SolidColorBrush(Color.FromRgb(0x20, 0x24, 0x2B));
+            w.Resources["ThemePanel"] = new SolidColorBrush(Color.FromRgb(0x2A, 0x2F, 0x38));
+            w.Resources["ThemeBorder"] = new SolidColorBrush(Color.FromRgb(0x45, 0x4D, 0x5C));
             if (w.Owner != null) w.Topmost = w.Owner.Topmost;
             if (w.Content is not FrameworkElement inner || w.Tag as string == "scaled") return;
             w.Tag = "scaled";
@@ -104,10 +120,10 @@ namespace Maktabtuch.Quiz
                 Settings.Current.DialogScale = Math.Round(v, 2);
                 Settings.Current.Save();
             }
-            var bar = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 22, 6), Opacity = 0.85 };
+            var bar = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 22, 6) };
             foreach (var (text, k) in new[] { ("A−", 1 / 1.1), ("A+", 1.1) })
             {
-                var b = new Button { Style = (Style)Application.Current.FindResource("ToolButton"), MinWidth = 46, Width = 46, Height = 38, Margin = new Thickness(2, 0, 0, 0), Background = ButtonBg, Content = new TextBlock { Text = text, FontSize = 15, FontWeight = FontWeights.SemiBold } };
+                var b = new Button { Style = (Style)Application.Current.FindResource("ToolButton"), MinWidth = 46, Width = 46, Height = 38, Margin = new Thickness(2, 0, 0, 0), Background = ButtonBg, Content = new TextBlock { Text = text, FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White } };
                 var kk = k;
                 b.Click += (_, _) => Zoom(kk);
                 bar.Children.Add(b);

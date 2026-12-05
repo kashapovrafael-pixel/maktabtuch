@@ -40,7 +40,7 @@ namespace Maktabtuch.Quiz
             var root = new DockPanel { Margin = new Thickness(24) };
 
             var header = new DockPanel { Margin = new Thickness(0, 0, 0, 16) };
-            var close = Btn("", Loc.T("close"), () => Close(), iconOnly: true);
+            var close = QuizWindow.Danger(Btn("", Loc.T("close"), () => Close(), iconOnly: true));
             DockPanel.SetDock(close, Dock.Right);
             header.Children.Add(close);
             header.Children.Add(new TextBlock { Text = quiz.Title, Foreground = Fg, FontSize = 30, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });

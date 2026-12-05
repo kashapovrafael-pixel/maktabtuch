@@ -60,7 +60,7 @@ namespace Maktabtuch
 
             // Заголовок
             var header = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
-            var close = Btn("", Loc.T("close"), () => Close(), icon: true);
+            var close = Quiz.QuizWindow.Danger(Btn("", Loc.T("close"), () => Close(), icon: true));
             DockPanel.SetDock(close, Dock.Right);
             header.Children.Add(close);
             header.Children.Add(new TextBlock { Text = Loc.T("catalogTitle"), Foreground = Fg, FontSize = 32, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });

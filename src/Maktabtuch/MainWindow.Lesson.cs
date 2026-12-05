@@ -92,6 +92,7 @@ namespace Maktabtuch
                 cw.PlaceAt(new Point(BoardHost.ActualWidth * 0.7, BoardHost.ActualHeight * 0.55));
                 cw.DrawArcForPreview(0, 4.2);
             }
+            Theme.Apply("light"); // окна должны читаться и в светлой теме
             var lic = new Licensing.LicenseWindow();
             lic.Show();
             await Task.Delay(600);
@@ -500,7 +501,7 @@ namespace Maktabtuch
             LessonTemplate? chosen = null;
             var root = new StackPanel { Margin = new Thickness(24) };
             var header = new DockPanel { Margin = new Thickness(0, 0, 0, 14) };
-            var close = QuizWindow.Btn("", Loc.T("close"), () => win.Close(), iconOnly: true);
+            var close = QuizWindow.Danger(QuizWindow.Btn("", Loc.T("close"), () => win.Close(), iconOnly: true));
             DockPanel.SetDock(close, Dock.Right);
             header.Children.Add(close);
             header.Children.Add(new TextBlock { Text = Loc.T("tplTitle"), Foreground = QuizWindow.Fg, FontSize = 30, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });

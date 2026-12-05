@@ -98,7 +98,9 @@ namespace Maktabtuch
             var top = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 4, 4, 0) };
             top.Children.Add(SmallButton("", () => ScaleBy(1 / 1.15)));
             top.Children.Add(SmallButton("", () => ScaleBy(1.15)));
-            top.Children.Add(SmallButton("", onClose));
+            var closeBtn = SmallButton("", onClose);
+            closeBtn.Background = new SolidColorBrush(Color.FromRgb(0xE5, 0x39, 0x35));
+            top.Children.Add(closeBtn);
             Children.Add(top);
 
             if (rotatable)
