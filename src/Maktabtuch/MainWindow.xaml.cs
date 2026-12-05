@@ -18,7 +18,7 @@ using IOPath = System.IO.Path;
 
 namespace Maktabtuch
 {
-    public enum Tool { Select, Pen, Highlighter, Eraser, Shape, Text, Recognize }
+    public enum Tool { Select, Pen, Highlighter, Eraser, Shape, Text, Recognize, AreaErase, Pencil }
 
     public partial class MainWindow : Window
     {
@@ -31,6 +31,11 @@ namespace Maktabtuch
         private Color _penColor = Colors.Black;
         private Color _hlColor = Color.FromRgb(0xFF, 0xEB, 0x3B);
         private double _penWidth = 4;
+        private double _pencilWidth = 1.5;
+        private Color _pencilColor = Color.FromRgb(0x3A, 0x3D, 0x42);
+        /// <summary>Вид линии ручки и карандаша: solid, dash, dot.</summary>
+        private string _lineStyle = "solid";
+        private static readonly double[] PencilWidths = { 1, 1.5, 2.5, 4 };
         private double _hlWidth = 24;
         private double _eraserSize = 40;
         private bool _eraseWholeStroke;
@@ -86,6 +91,7 @@ namespace Maktabtuch
             Ink.PreviewTouchUp += (_, _) => EndGesture();
             Ink.SelectionChanged += (_, _) => UpdateButtons();
             Ink.StrokeCollected += (_, e) => SnapStrokeToTools(e.Stroke);
+            Ink.StrokeCollected += (_, e) => ApplyLineStyle(e.Stroke);
             InitRecognition();
             Ink.SelectionMoved += (_, _) => MarkDirty();
             Ink.SelectionResized += (_, _) => MarkDirty();
@@ -175,6 +181,7 @@ namespace Maktabtuch
             {
                 (Tool.Select, "", "select"),
                 (Tool.Pen, "", "pen"),
+                (Tool.Pencil, "\uED63", "pencil"),
                 (Tool.Highlighter, "", "highlighter"),
                 (Tool.Eraser, "", "eraser"),
             };
@@ -291,7 +298,7 @@ namespace Maktabtuch
 
         private void UpdateButtons()
         {
-            foreach (var kv in _toolButtons) kv.Value.Tag = kv.Key == _tool ? "on" : null;
+            foreach (var kv in _toolButtons) kv.Value.Tag = kv.Key == _tool || (kv.Key == Tool.Eraser && _tool == Tool.AreaErase) ? "on" : null;
             var page = _pages[_current];
             _undoBtn.IsEnabled = page.UndoStack.Count > 0 || _batch != null;
             _redoBtn.IsEnabled = page.RedoStack.Count > 0;
@@ -310,7 +317,7 @@ namespace Maktabtuch
             }
             else
             {
-                _colorSwatch.Fill = new SolidColorBrush(_tool == Tool.Highlighter ? _hlColor : _penColor);
+                _colorSwatch.Fill = new SolidColorBrush(_tool == Tool.Highlighter ? _hlColor : _tool == Tool.Pencil ? _pencilColor : _penColor);
                 _colorSwatch.Width = _colorSwatch.Height = 30;
             }
         }
@@ -339,7 +346,7 @@ namespace Maktabtuch
         private void OnToolClicked(Tool t)
         {
             if (t == Tool.Shape) { SetTool(Tool.Shape); ShowShapePopup(); return; }
-            if (_tool == t && t is Tool.Pen or Tool.Highlighter or Tool.Eraser or Tool.Recognize) { ShowColorPopup(); return; }
+            if (_tool == t && t is Tool.Pen or Tool.Pencil or Tool.Highlighter or Tool.Eraser or Tool.Recognize) { ShowColorPopup(); return; }
             SetTool(t);
         }
 
@@ -356,6 +363,19 @@ namespace Maktabtuch
             {
                 case Tool.Select:
                     Ink.EditingMode = InkCanvasEditingMode.Select;
+                    break;
+                case Tool.Pencil:
+                    // Карандаш: тонкая полупрозрачная линия, чувствительная к нажиму, без сглаживания
+                    Ink.DefaultDrawingAttributes = new DrawingAttributes
+                    {
+                        Color = Color.FromArgb(0xC8, _pencilColor.R, _pencilColor.G, _pencilColor.B),
+                        Width = _pencilWidth,
+                        Height = _pencilWidth,
+                        FitToCurve = false,
+                        IgnorePressure = false,
+                        StylusTip = StylusTip.Ellipse
+                    };
+                    Ink.EditingMode = InkCanvasEditingMode.Ink;
                     break;
                 case Tool.Pen:
                 case Tool.Recognize:
@@ -381,11 +401,71 @@ namespace Maktabtuch
                     break;
                 case Tool.Shape:
                 case Tool.Text:
+                case Tool.AreaErase:
                     Ink.EditingMode = InkCanvasEditingMode.None;
                     break;
             }
-            Ink.Cursor = t == Tool.Text ? Cursors.IBeam : (t == Tool.Shape ? Cursors.Cross : null);
+            Ink.Cursor = t == Tool.Text ? Cursors.IBeam : (t is Tool.Shape or Tool.AreaErase ? Cursors.Cross : null);
             UpdateButtons();
+        }
+
+        /// <summary>Пунктир и точки: линию ручки или карандаша режем на короткие штрихи (одно действие отмены).</summary>
+        private void ApplyLineStyle(Stroke stroke)
+        {
+            if (_lineStyle == "solid" || _tool is not (Tool.Pen or Tool.Pencil) || !Ink.Strokes.Contains(stroke)) return;
+            double w = Math.Max(1.5, stroke.DrawingAttributes.Width);
+            double dashLen = _lineStyle == "dot" ? 0.01 : w * 4 + 8, gap = _lineStyle == "dot" ? w * 2 + 6 : w * 2.5 + 6;
+            var pts = stroke.StylusPoints;
+            if (pts.Count < 2) return;
+            var pieces = new StrokeCollection();
+            var cur = new StylusPointCollection(pts.Description);
+            bool drawing = true;
+            double run = 0;
+            cur.Add(pts[0]);
+            for (int i = 1; i < pts.Count; i++)
+            {
+                var a = (Point)pts[i - 1];
+                var b = (Point)pts[i];
+                double seg = (b - a).Length, pos = 0;
+                while (seg - pos > 1e-6)
+                {
+                    double limit = drawing ? dashLen : gap;
+                    double step = Math.Min(limit - run, seg - pos);
+                    pos += step;
+                    run += step;
+                    var p = a + (b - a) * (pos / seg);
+                    var sp = new StylusPoint(p.X, p.Y, pts[i].PressureFactor);
+                    if (drawing) cur.Add(sp);
+                    if (run >= limit - 1e-6)
+                    {
+                        if (drawing) { pieces.Add(Piece(cur, stroke)); cur = new StylusPointCollection(pts.Description); }
+                        else cur.Add(sp);
+                        drawing = !drawing;
+                        run = 0;
+                    }
+                }
+            }
+            if (drawing && cur.Count > 0) pieces.Add(Piece(cur, stroke));
+            if (pieces.Count < 2) return;
+            _suppressUndo = true;
+            try
+            {
+                Ink.Strokes.Remove(stroke);
+                Ink.Strokes.Add(pieces);
+            }
+            finally { _suppressUndo = false; }
+            // Заменяем запись «добавлена линия» на «добавлен пунктир»
+            var page = _pages[_current];
+            if (page.UndoStack.Count > 0 && _batch == null) page.UndoStack.Pop();
+            PushUndo(new StrokesAction(Ink.Strokes, pieces, new StrokeCollection()));
+        }
+
+        private static Stroke Piece(StylusPointCollection pts, Stroke original)
+        {
+            var c = new StylusPointCollection(pts.Description);
+            foreach (var sp in pts) c.Add(sp);
+            if (c.Count == 1) c.Add(new StylusPoint(c[0].X + 0.3, c[0].Y + 0.3, c[0].PressureFactor));
+            return new Stroke(c, original.DrawingAttributes.Clone());
         }
 
         private DrawingAttributes PenAttributes() => new()
@@ -446,6 +526,13 @@ namespace Maktabtuch
             return t;
         }
 
+        /// <summary>Цвет значка в панели: белый на выбранной (синей) кнопке, иначе цвет текста темы.</summary>
+        private static void ThemeInk(FrameworkElement e, DependencyProperty prop, bool selected)
+        {
+            if (selected) e.SetValue(prop, Brushes.White);
+            else e.SetResourceReference(prop, "ThemeFg");
+        }
+
         private Button RoundChoice(UIElement content, bool selected, Action onClick)
         {
             var b = new Button
@@ -475,8 +562,9 @@ namespace Maktabtuch
                     var dot = new Ellipse
                     {
                         Width = 10 + s / 3, Height = 10 + s / 3,
-                        Stroke = Brushes.White, StrokeThickness = 2
+                        StrokeThickness = 2
                     };
+                    ThemeInk(dot, Shape.StrokeProperty, Math.Abs(_eraserSize - s) < 0.1 && _tool == Tool.Eraser);
                     sizes.Children.Add(RoundChoice(dot, Math.Abs(_eraserSize - s) < 0.1, () =>
                     {
                         _eraserSize = size; _eraseWholeStroke = false; SetTool(Tool.Eraser); popup!.IsOpen = false;
@@ -487,6 +575,13 @@ namespace Maktabtuch
                 whole.Content = new TextBlock { Text = Loc.T("eraseStroke"), FontSize = 18, Margin = new Thickness(10, 0, 10, 0) };
                 whole.Click += (_, _) => { _eraseWholeStroke = !_eraseWholeStroke; SetTool(Tool.Eraser); popup!.IsOpen = false; };
                 root.Children.Add(whole);
+                var area = new Button { Style = (Style)FindResource("MenuButton"), Tag = _tool == Tool.AreaErase ? "on" : null };
+                var areaContent = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 0, 10, 0) };
+                areaContent.Children.Add(new Rectangle { Width = 26, Height = 20, StrokeThickness = 2, StrokeDashArray = new DoubleCollection { 2, 1.5 }, Stroke = new SolidColorBrush(Color.FromRgb(0xE5, 0x39, 0x35)), Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center });
+                areaContent.Children.Add(new TextBlock { Text = Loc.T("areaErase"), FontSize = 18, VerticalAlignment = VerticalAlignment.Center });
+                area.Content = areaContent;
+                area.Click += (_, _) => { SetTool(Tool.AreaErase); popup!.IsOpen = false; ShowToast(Loc.T("areaEraseHint")); };
+                root.Children.Add(area);
                 popup = MakePopup(_colorBtn, root);
                 return;
             }
@@ -505,10 +600,11 @@ namespace Maktabtuch
                     Stroke = new SolidColorBrush(Color.FromRgb(0x80, 0x88, 0x96)),
                     StrokeThickness = 1.5
                 };
-                bool selected = (hl ? _hlColor : _penColor) == c;
+                bool pencil = _tool == Tool.Pencil;
+                bool selected = (hl ? _hlColor : pencil ? _pencilColor : _penColor) == c;
                 grid.Children.Add(RoundChoice(dot, selected, () =>
                 {
-                    if (hl) _hlColor = color; else _penColor = color;
+                    if (hl) _hlColor = color; else if (pencil) _pencilColor = color; else _penColor = color;
                     SetTool(_tool);
                     ApplyColorToSelectedText(color);
                     popup!.IsOpen = false;
@@ -518,24 +614,51 @@ namespace Maktabtuch
 
             root.Children.Add(PopupHeader(Loc.T("thickness")));
             var widths = new WrapPanel();
-            foreach (var w in hl ? HighlighterWidths : PenWidths)
+            bool isPencil = _tool == Tool.Pencil;
+            var widthList = hl ? HighlighterWidths : isPencil ? PencilWidths : PenWidths;
+            double current = hl ? _hlWidth : isPencil ? _pencilWidth : _penWidth;
+            foreach (var w in widthList)
             {
                 var width = w;
+                bool selected = Math.Abs(current - w) < 0.1;
                 var line = new Rectangle
                 {
-                    Width = 40, Height = Math.Max(2, w * (hl ? 0.8 : 1.4)),
-                    RadiusX = 3, RadiusY = 3,
-                    Fill = Brushes.White
+                    Width = 40, Height = Math.Max(2, w * (hl ? 0.8 : isPencil ? 2 : 1.4)),
+                    RadiusX = 2, RadiusY = 2,
+                    VerticalAlignment = VerticalAlignment.Center
                 };
-                bool selected = Math.Abs((hl ? _hlWidth : _penWidth) - w) < 0.1;
-                widths.Children.Add(RoundChoice(line, selected, () =>
+                ThemeInk(line, Shape.FillProperty, selected);
+                var label = new TextBlock { Text = w.ToString("0.#"), FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0) };
+                if (selected) label.Foreground = Brushes.White;
+                var box = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+                box.Children.Add(line);
+                box.Children.Add(label);
+                widths.Children.Add(RoundChoice(box, selected, () =>
                 {
-                    if (hl) _hlWidth = width; else _penWidth = width;
+                    if (hl) _hlWidth = width; else if (isPencil) _pencilWidth = width; else _penWidth = width;
                     SetTool(_tool);
                     popup!.IsOpen = false;
                 }));
             }
             root.Children.Add(widths);
+
+            if (!hl)
+            {
+                // Вид линии: сплошная, пунктир, точки
+                root.Children.Add(PopupHeader(Loc.T("lineStyle")));
+                var styles = new WrapPanel();
+                foreach (var (code, dash) in new[] { ("solid", (DoubleCollection?)null), ("dash", new DoubleCollection { 4, 2.5 }), ("dot", new DoubleCollection { 0.1, 2.2 }) })
+                {
+                    var c = code;
+                    bool selected = _lineStyle == c;
+                    var sample = new Line { X1 = 2, Y1 = 10, X2 = 46, Y2 = 10, StrokeThickness = 4, StrokeDashArray = dash, StrokeDashCap = PenLineCap.Round, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, Width = 48, Height = 20 };
+                    ThemeInk(sample, Shape.StrokeProperty, selected);
+                    var b = RoundChoice(sample, selected, () => { _lineStyle = c; SetTool(_tool); popup!.IsOpen = false; });
+                    b.ToolTip = Loc.T("line_" + c);
+                    styles.Children.Add(b);
+                }
+                root.Children.Add(styles);
+            }
             popup = MakePopup(_colorBtn, root);
         }
 
@@ -548,16 +671,17 @@ namespace Maktabtuch
             foreach (ShapeKind kind in Enum.GetValues(typeof(ShapeKind)))
             {
                 var k = kind;
+                bool sel = k == _shape;
                 var icon = new Path
                 {
                     Data = ShapeBuilder.Preview(k, new Point(2, 2), new Point(34, 30)),
-                    Stroke = Brushes.White,
                     StrokeThickness = 2.5,
                     StrokeLineJoin = PenLineJoin.Round,
-                    Width = 36, Height = 32
+                    Width = 36, Height = 32,
+                    HorizontalAlignment = HorizontalAlignment.Center
                 };
-                var b = RoundChoice(icon, k == _shape, () => { _shape = k; SetTool(Tool.Shape); popup!.IsOpen = false; });
-                b.ToolTip = Loc.T(k switch
+                ThemeInk(icon, Shape.StrokeProperty, sel);
+                var name = Loc.T(k switch
                 {
                     ShapeKind.Line => "line",
                     ShapeKind.Arrow => "arrow",
@@ -565,6 +689,13 @@ namespace Maktabtuch
                     ShapeKind.Ellipse => "ellipse",
                     _ => "triangle"
                 });
+                var label = new TextBlock { Text = name, FontSize = 13, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 76 };
+                if (sel) label.Foreground = Brushes.White;
+                var content = new StackPanel();
+                content.Children.Add(icon);
+                content.Children.Add(label);
+                var b = new Button { Style = (Style)FindResource("ToolButton"), Width = 84, Height = 76, Margin = new Thickness(4), Content = content, Tag = sel ? "on" : null };
+                b.Click += (_, _) => { _shape = k; SetTool(Tool.Shape); popup!.IsOpen = false; };
                 row.Children.Add(b);
             }
             root.Children.Add(row);
@@ -776,8 +907,28 @@ namespace Maktabtuch
         //  Фигуры и текст (обработка нажатий на доске)
         // =====================================================================
 
+        private bool _erasing;
+
         private void Ink_PreviewDown(object sender, MouseButtonEventArgs e)
         {
+            if (_tool == Tool.Eraser)
+            {
+                _erasing = true;
+                EraseElementsAt(e.GetPosition(Ink));
+            }
+            if (_tool == Tool.AreaErase)
+            {
+                _shapeStart = e.GetPosition(Ink);
+                _shapeDrawing = true;
+                PreviewPath.Stroke = new SolidColorBrush(Color.FromRgb(0xE5, 0x39, 0x35));
+                PreviewPath.StrokeThickness = 3;
+                PreviewPath.StrokeDashArray = new DoubleCollection { 3, 2 };
+                PreviewPath.Fill = new SolidColorBrush(Color.FromArgb(0x30, 0xE5, 0x39, 0x35));
+                PreviewPath.Data = null;
+                Ink.CaptureMouse();
+                e.Handled = true;
+                return;
+            }
             if (_tool == Tool.Shape)
             {
                 _shapeStart = e.GetPosition(Ink);
@@ -794,10 +945,27 @@ namespace Maktabtuch
         {
             if (_tool == Tool.Shape && _shapeDrawing)
                 PreviewPath.Data = ShapeBuilder.Preview(_shape, _shapeStart, e.GetPosition(Ink));
+            if (_tool == Tool.AreaErase && _shapeDrawing)
+                PreviewPath.Data = new RectangleGeometry(new Rect(_shapeStart, e.GetPosition(Ink)));
+            if (_tool == Tool.Eraser && _erasing && e.LeftButton == MouseButtonState.Pressed)
+                EraseElementsAt(e.GetPosition(Ink));
         }
 
         private void Ink_PreviewUp(object sender, MouseButtonEventArgs e)
         {
+            _erasing = false;
+            if (_tool == Tool.AreaErase && _shapeDrawing)
+            {
+                _shapeDrawing = false;
+                Ink.ReleaseMouseCapture();
+                PreviewPath.Data = null;
+                PreviewPath.Fill = null;
+                PreviewPath.StrokeDashArray = null;
+                var rect = new Rect(_shapeStart, e.GetPosition(Ink));
+                if (rect.Width > 8 && rect.Height > 8) EraseArea(rect);
+                e.Handled = true;
+                return;
+            }
             if (_tool == Tool.Shape && _shapeDrawing)
             {
                 _shapeDrawing = false;
@@ -836,6 +1004,54 @@ namespace Maktabtuch
             }
 
             EndGesture();
+        }
+
+        /// <summary>Ластик стирает и надписи (в том числе распознанный текст) и картинки, которых касается.</summary>
+        private void EraseElementsAt(Point p)
+        {
+            double r = Math.Max(6, _eraserSize / 2);
+            var hit = new Rect(p.X - r, p.Y - r, 2 * r, 2 * r);
+            foreach (var el in Ink.Children.OfType<FrameworkElement>().ToList())
+            {
+                if (!ElementBounds(el).IntersectsWith(hit)) continue;
+                if (el is TextBox tb && tb.IsKeyboardFocusWithin) continue;
+                Ink.Children.Remove(el);
+                _batch ??= new CompositeAction();
+                _batch.Actions.Add(new ElementAction(Ink.Children, el, false));
+                MarkDirty();
+                UpdateButtons();
+            }
+        }
+
+        private static Rect ElementBounds(FrameworkElement el)
+        {
+            double x = InkCanvas.GetLeft(el), y = InkCanvas.GetTop(el);
+            if (double.IsNaN(x)) x = 0;
+            if (double.IsNaN(y)) y = 0;
+            return new Rect(x, y, el.ActualWidth, el.ActualHeight);
+        }
+
+        /// <summary>Удаляет всё в прямоугольнике: части линий внутри, надписи, картинки и 3D-модели.</summary>
+        private void EraseArea(Rect rect)
+        {
+            FlushBatch();
+            _batch = new CompositeAction();
+            Ink.Strokes.Erase(rect);
+            foreach (var el in Ink.Children.OfType<FrameworkElement>().ToList())
+                if (ElementBounds(el).IntersectsWith(rect))
+                {
+                    Ink.Children.Remove(el);
+                    _batch.Actions.Add(new ElementAction(Ink.Children, el, false));
+                }
+            foreach (var m in ModelsLayer.Children.OfType<FrameworkElement>().ToList())
+            {
+                var mr = new Rect(Canvas.GetLeft(m), Canvas.GetTop(m), m.ActualWidth, m.ActualHeight);
+                if (!mr.IntersectsWith(rect)) continue;
+                ModelsLayer.Children.Remove(m);
+                _batch.Actions.Add(new ElementAction(ModelsLayer.Children, m, false));
+            }
+            MarkDirty();
+            FlushBatch();
         }
 
         private double FontSizeForPen() => _penWidth switch
