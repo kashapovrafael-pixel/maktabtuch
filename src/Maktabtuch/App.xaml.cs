@@ -73,7 +73,10 @@ namespace Maktabtuch
             string? keyFile = e.Args.Length > 0 && e.Args[0].EndsWith(".mktkey", StringComparison.OrdinalIgnoreCase) ? e.Args[0] : null;
             var state = Licensing.LicenseManager.Check();
             bool endingSoon = state == Licensing.LicenseState.Licensed && Licensing.LicenseManager.DaysLeft() <= 7;
-            if (state != Licensing.LicenseState.Disabled && (state != Licensing.LicenseState.Licensed || keyFile != null || endingSoon))
+            // В бесплатной версии окно лицензии показываем не чаще раза в день
+            bool freeReminder = state is Licensing.LicenseState.TrialOver or Licensing.LicenseState.Expired && Licensing.LicenseManager.ShouldRemindFree();
+            bool trial = state == Licensing.LicenseState.Trial;
+            if (keyFile != null || endingSoon || trial || freeReminder)
             {
                 ShutdownMode = ShutdownMode.OnExplicitShutdown;
                 var lw = new Licensing.LicenseWindow(keyFile);

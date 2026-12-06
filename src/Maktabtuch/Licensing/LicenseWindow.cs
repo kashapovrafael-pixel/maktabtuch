@@ -99,13 +99,18 @@ namespace Maktabtuch.Licensing
                     ((TextBlock)_continue.Content).SetResourceReference(TextBlock.ForegroundProperty, "ThemeFg");
                     _continue.Visibility = Visibility.Visible;
                     break;
-                case LicenseState.Expired:
-                    _status.Text = Loc.T("licExpired");
-                    _continue.Visibility = Visibility.Collapsed;
+                case LicenseState.Disabled:
+                    _status.Text = Loc.T("licActive");
+                    _continue.Content = Text(Loc.T("licContinue"));
+                    ((TextBlock)_continue.Content).SetResourceReference(TextBlock.ForegroundProperty, "ThemeFg");
+                    _continue.Visibility = Visibility.Visible;
                     break;
                 default:
-                    _status.Text = Loc.T("licTrialOver");
-                    _continue.Visibility = Visibility.Collapsed;
+                    // Пробный период или подписка закончились: можно работать в бесплатной версии
+                    _status.Text = Loc.T(_state == LicenseState.Expired ? "licExpired" : "licTrialOver") + " " + Loc.T("licFreeInfo");
+                    _continue.Content = Text(Loc.T("licFreeContinue"));
+                    ((TextBlock)_continue.Content).SetResourceReference(TextBlock.ForegroundProperty, "ThemeFg");
+                    _continue.Visibility = Visibility.Visible;
                     break;
             }
         }

@@ -232,6 +232,7 @@ namespace Maktabtuch
 
         private void Show3D()
         {
+            if (!RequireFull()) return;
             CommitTextEditing();
             var w = new Model3DWindow { Owner = this };
             w.ShowDialog();
