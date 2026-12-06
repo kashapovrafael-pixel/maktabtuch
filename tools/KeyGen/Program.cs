@@ -39,7 +39,7 @@ namespace Maktabtuch.KeyGen
         private static readonly Brush Red = new SolidColorBrush(Color.FromRgb(0xEF, 0x53, 0x50));
 
         private string _private = "", _public = "";
-        private readonly TextBox _device = Input(), _name = Input(), _keyOut = Input(true), _pubOut = Input(true);
+        private readonly TextBox _device = Input(), _device2 = Input(), _name = Input(), _keyOut = Input(true), _pubOut = Input(true);
         private readonly TextBlock _deviceOk = new() { FontSize = 14, Margin = new Thickness(0, 4, 0, 0) };
         private int _months = 12;
         private readonly TextBlock _untilText = new() { FontSize = 15, Margin = new Thickness(0, 6, 0, 0) };
@@ -72,6 +72,13 @@ namespace Maktabtuch.KeyGen
             _device.TextChanged += (_, _) => CheckDevice();
             root.Children.Add(_device);
             root.Children.Add(_deviceOk);
+
+            root.Children.Add(Label("Второе устройство (необязательно, например ноутбук учителя)"));
+            _device2.FontFamily = new FontFamily("Consolas");
+            _device2.FontSize = 22;
+            _device2.TextChanged += (_, _) => CheckDevice2();
+            root.Children.Add(_device2);
+            root.Children.Add(_device2Ok);
 
             root.Children.Add(Label("Срок подписки"));
             var periods = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
@@ -151,6 +158,18 @@ namespace Maktabtuch.KeyGen
             return Convert.ToBase64String(ec.ExportSubjectPublicKeyInfo());
         }
 
+        private readonly TextBlock _device2Ok = new() { FontSize = 14, Margin = new Thickness(0, 4, 0, 0) };
+
+        /// <summary>null — поле пустое; пустой массив — код с ошибкой.</summary>
+        private byte[]? CheckDevice2()
+        {
+            if (string.IsNullOrWhiteSpace(_device2.Text)) { _device2Ok.Text = ""; return null; }
+            var dev = LicenseFormat.ParseDeviceCode(_device2.Text);
+            _device2Ok.Text = dev != null ? "✓ Код верный" : "✗ Код с ошибкой, проверьте каждый знак";
+            _device2Ok.Foreground = dev != null ? Green : Red;
+            return dev ?? Array.Empty<byte>();
+        }
+
         private byte[]? CheckDevice()
         {
             if (string.IsNullOrWhiteSpace(_device.Text)) { _deviceOk.Text = ""; return null; }
@@ -166,13 +185,16 @@ namespace Maktabtuch.KeyGen
             if (dev == null) { Say("Введите правильный код устройства.", Red); return; }
             if (string.IsNullOrWhiteSpace(_name.Text)) { Say("Укажите название клиента (для вашего списка).", Red); return; }
             DateTime? until = DateTime.Today.AddMonths(_months);
-            var key = LicenseFormat.CreateKey(_private, dev, until);
-            if (LicenseFormat.Verify(_public, key, dev) == null) { Say("Ошибка проверки ключа.", Red); return; }
+            var dev2 = CheckDevice2();
+            if (dev2 is { Length: 0 }) { Say("Исправьте код второго устройства или очистите поле.", Red); return; }
+            var devices = dev2 != null ? new[] { dev, dev2 } : new[] { dev };
+            var key = LicenseFormat.CreateKey(_private, devices, until);
+            if (devices.Any(d => LicenseFormat.Verify(_public, key, d) == null)) { Say("Ошибка проверки ключа.", Red); return; }
             _keyOut.Text = key;
             try
             {
                 if (!File.Exists(LogPath)) File.WriteAllText(LogPath, "\uFEFFДата;Клиент;Код устройства;Месяцев;До;Ключ\n", Encoding.UTF8);
-                File.AppendAllText(LogPath, $"{DateTime.Now:dd.MM.yyyy HH:mm};{_name.Text.Replace(";", ",")};{LicenseFormat.DeviceCode(dev)};{_months};{until:dd.MM.yyyy};{key}\n", Encoding.UTF8);
+                File.AppendAllText(LogPath, $"{DateTime.Now:dd.MM.yyyy HH:mm};{_name.Text.Replace(";", ",")};{LicenseFormat.DeviceCode(dev)}{(dev2 != null ? " + " + LicenseFormat.DeviceCode(dev2) : "")};{_months};{until:dd.MM.yyyy};{key}\n", Encoding.UTF8);
             }
             catch { }
             Say("Ключ создан. Отправьте его покупателю текстом или файлом.", Green);
