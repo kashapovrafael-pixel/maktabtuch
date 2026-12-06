@@ -25,9 +25,15 @@ namespace Maktabtuch.Quiz
 
         private static readonly Brush Muted = new SolidColorBrush(Color.FromRgb(0xB8, 0xC0, 0xCC));
 
-        public JoinPanel(Func<string> url, double qrSize = 380, string? hint = null)
+        private readonly int _port;
+        private readonly RemoteTunnel _tunnel = new();
+        private readonly Button _remoteBtn;
+        private readonly TextBlock _remoteText = new() { FontSize = 17, Foreground = Brushes.White, Margin = new Thickness(12, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
+
+        public JoinPanel(Func<string> url, double qrSize = 380, string? hint = null, int port = 0)
         {
             _url = url;
+            _port = port;
             _qrSize = qrSize;
             Children.Add(_content);
             _hotspotBtn = new Button
@@ -37,10 +43,21 @@ namespace Maktabtuch.Quiz
                 Content = _hotspotText
             };
             _hotspotBtn.Click += async (_, _) => await Toggle();
-            Children.Add(_hotspotBtn);
+            var buttons = new WrapPanel();
+            buttons.Children.Add(_hotspotBtn);
+            _remoteBtn = new Button
+            {
+                Style = (Style)Application.Current.FindResource("ToolButton"),
+                Height = 50, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(8, 12, 0, 0),
+                Content = _remoteText, ToolTip = Loc.T("remoteTip")
+            };
+            _remoteBtn.Click += async (_, _) => await ToggleRemote();
+            if (port > 0) buttons.Children.Add(_remoteBtn);
+            Children.Add(buttons);
             Children.Add(_note);
             if (hint != null) Children.Add(new TextBlock { Text = hint, Foreground = Muted, FontSize = 17, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
             Render();
+            Unloaded += (_, _) => _tunnel.Dispose();
             Loaded += async (_, _) =>
             {
                 if (!Hotspot.Active && !App.ScreenshotMode && !Hotspot.HasLocalNetwork()) await Toggle();
@@ -62,9 +79,39 @@ namespace Maktabtuch.Quiz
             Render();
         }
 
+        private async System.Threading.Tasks.Task ToggleRemote()
+        {
+            if (_busy) return;
+            _busy = true;
+            if (_tunnel.Url != null) { _tunnel.Dispose(); _note.Text = ""; }
+            else
+            {
+                _remoteText.Text = Loc.T("hotspotStarting");
+                var (u, err) = await _tunnel.StartAsync(_port);
+                _note.Text = u != null ? "" : Loc.T("remoteFailed") + (err != null ? " (" + err + ")" : "");
+            }
+            _busy = false;
+            Render();
+        }
+
         public void Render()
         {
             _content.Children.Clear();
+            _remoteBtn.Background = new SolidColorBrush(_tunnel.Url != null ? Color.FromRgb(0x43, 0xA0, 0x47) : Color.FromRgb(0x3A, 0x42, 0x4D));
+            _remoteText.Text = "\uD83C\uDF10 " + Loc.T(_tunnel.Url != null ? "remoteOn" : "remoteOff");
+            if (_tunnel.Url is string remote)
+            {
+                _hotspotBtn.Background = new SolidColorBrush(Color.FromRgb(0x3A, 0x42, 0x4D));
+                _hotspotText.Text = Loc.T(Hotspot.Active ? "hotspotOn" : "hotspotOff");
+                _content.Children.Add(new TextBlock { Text = Loc.T("remoteTitle"), Foreground = Brushes.White, FontSize = 18, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8), TextWrapping = TextWrapping.Wrap });
+                _content.Children.Add(QrBox(remote, _qrSize));
+                _content.Children.Add(new TextBox { Text = remote, IsReadOnly = true, Foreground = Brushes.White, Background = Brushes.Transparent, BorderThickness = new Thickness(0), FontSize = 20, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 12, 0, 0), TextWrapping = TextWrapping.Wrap });
+                var copy = new Button { Style = (Style)Application.Current.FindResource("ToolButton"), Height = 44, HorizontalAlignment = HorizontalAlignment.Left, Background = new SolidColorBrush(Color.FromRgb(0x15, 0x65, 0xC0)), Content = new TextBlock { Text = Loc.T("licCopy"), Foreground = Brushes.White, FontSize = 16, Margin = new Thickness(14, 0, 14, 0) } };
+                copy.Click += (_, _) => { try { Clipboard.SetText(remote); } catch { } };
+                _content.Children.Add(copy);
+                _content.Children.Add(new TextBlock { Text = Loc.T("remoteHint"), Foreground = Muted, FontSize = 15, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
+                return;
+            }
             _hotspotBtn.Background = new SolidColorBrush(Hotspot.Active ? Color.FromRgb(0x43, 0xA0, 0x47) : Color.FromRgb(0x3A, 0x42, 0x4D));
             _hotspotText.Text = " " + Loc.T(Hotspot.Active ? "hotspotOn" : "hotspotOff");
             if (Hotspot.Active)

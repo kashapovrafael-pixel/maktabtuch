@@ -30,6 +30,12 @@ jobs:
           -p:Version=${{ env.APP_VERSION }}
           -o publish
 
+      - name: Add Cloudflare tunnel (access from home)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe" -OutFile publish\cloudflared.exe
+          Get-Item publish\cloudflared.exe | Select-Object Length
+
       - name: Publish key generator (single file)
         run: >
           dotnet publish tools/KeyGen/Maktabtuch.KeyGen.csproj -c Release -r win-x64
@@ -46,7 +52,7 @@ jobs:
           Start-Process -FilePath publish\Maktabtuch.exe -ArgumentList "--render-models", "$pwd\previews" -Wait
           New-Item -ItemType Directory -Force previews\ui | Out-Null
           $p = Start-Process -FilePath publish\Maktabtuch.exe -ArgumentList "--screenshot", "$pwd\previews\ui" -PassThru
-          if (-not $p.WaitForExit(90000)) { $p.Kill() } else { "Screenshot exit code: $($p.ExitCode)" }
+          if (-not $p.WaitForExit(150000)) { $p.Kill() } else { "Screenshot exit code: $($p.ExitCode)" }
           Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-5)} -ErrorAction SilentlyContinue |
             Where-Object { $_.ProviderName -match '\.NET Runtime|Application Error' } | Select-Object -First 3 | ForEach-Object { $_.Message }
           Get-ChildItem previews\ui

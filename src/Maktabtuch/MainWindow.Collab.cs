@@ -44,7 +44,7 @@ namespace Maktabtuch
             // Панель с QR-кодом
             var panel = new StackPanel { Width = 520, Margin = new Thickness(18) };
             panel.Children.Add(new TextBlock { Text = Loc.T("collab"), Foreground = Brushes.White, FontSize = 24, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 10) });
-            panel.Children.Add(new JoinPanel(() => server.Url, 260, Loc.T("collabHint")));
+            panel.Children.Add(new JoinPanel(() => server.Url, 260, Loc.T("collabHint"), server.Port));
             var count = new TextBlock { Foreground = Brushes.White, FontSize = 18, Margin = new Thickness(0, 12, 0, 0) };
             panel.Children.Add(count);
             var allow = new CheckBox { Content = Loc.T("collabAllowDraw"), IsChecked = true, Foreground = Brushes.White, FontSize = 18, Margin = new Thickness(0, 10, 0, 0) };

@@ -77,7 +77,7 @@ namespace Maktabtuch.Quiz
                 _refresh.Tick += (_, _) => { _refresh.Stop(); Render(); };
 
                 var server = _server;
-                left.Children.Add(new JoinPanel(() => server.Url, 380, Loc.T("joinHint")));
+                left.Children.Add(new JoinPanel(() => server.Url, 380, Loc.T("joinHint"), server.Port));
             }
             catch (Exception ex)
             {

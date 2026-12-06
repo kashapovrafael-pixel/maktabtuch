@@ -133,6 +133,23 @@ namespace Maktabtuch
                 }
                 catch (Exception ex) { File.WriteAllText(Path.Combine(dir, "collab-page.txt"), ex.ToString()); }
             }
+            if (_collab != null && Quiz.RemoteTunnel.Available)
+            {
+                // Проверка доступа из дома: туннель и запрос к доске через интернет
+                using var tunnel = new Quiz.RemoteTunnel();
+                var (u, err) = await tunnel.StartAsync(_collab.Port);
+                string result = $"url={u} err={err}\n";
+                if (u != null)
+                {
+                    using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+                    for (int i = 0; i < 4; i++)
+                    {
+                        try { var body = await http.GetStringAsync(u + "/api/board?since=0&cid=remote"); result += "ok " + body.Length + " bytes\n"; break; }
+                        catch (Exception ex) { result += "try " + i + ": " + ex.Message + "\n"; await Task.Delay(3000); }
+                    }
+                }
+                File.WriteAllText(Path.Combine(dir, "remote.txt"), result);
+            }
             var quiz = new QuizWindow { Owner = this };
             quiz.Show();
             await Task.Delay(800);
