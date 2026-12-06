@@ -24,7 +24,6 @@ namespace Maktabtuch
 
         private void ShowCollab()
         {
-            if (!RequireFull()) return;
             if (_collab != null) { ShowToast(Loc.T("collab")); return; }
             var server = new BoardServer();
             try { server.Start(); }

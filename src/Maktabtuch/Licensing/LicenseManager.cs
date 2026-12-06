@@ -28,9 +28,6 @@ namespace Maktabtuch.Licensing
 
         public static LicenseInfo? Current { get; private set; }
 
-        /// <summary>Полная версия: есть ключ, идёт пробный период или лицензирование выключено.</summary>
-        public static bool IsFull => Check() is LicenseState.Licensed or LicenseState.Trial or LicenseState.Disabled;
-
         private static string Dir
         {
             get
@@ -109,16 +106,6 @@ namespace Maktabtuch.Licensing
         public static int DaysLeft() =>
             Current?.Expires is DateTime exp ? Math.Max(0, (int)Math.Ceiling((exp - Today()).TotalDays)) : int.MaxValue;
 
-        /// <summary>Напоминание о ключе в бесплатной версии — раз в день.</summary>
-        public static bool ShouldRemindFree()
-        {
-            var last = ReadDate("r");
-            var today = Today();
-            if (last == today) return false;
-            WriteDate("r", today);
-            return true;
-        }
-
         // ---------- Пробный период ----------
 
         private const string RegPath = @"Software\Maktabtuch";
@@ -149,7 +136,7 @@ namespace Maktabtuch.Licensing
             try { var f = Path.Combine(Dir, "." + name); if (File.Exists(f)) b = Decode(File.ReadAllText(f)); } catch { }
             if (a == null) return b;
             if (b == null) return a;
-            return name == "s" ? (a < b ? a : b) : (a > b ? a : b); // для «l» и «r» — самая поздняя
+            return name == "s" ? (a < b ? a : b) : (a > b ? a : b);
         }
 
         private static void WriteDate(string name, DateTime d)

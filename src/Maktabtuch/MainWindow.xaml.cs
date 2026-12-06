@@ -261,7 +261,7 @@ namespace Maktabtuch
             Bar.Children.Add(_toolsBtn);
             Bar.Children.Add(MakeButton("\uE82D", "books", ShowBooks));
             Bar.Children.Add(MakeButton("\uE9D5", "tests", ShowTests));
-            Bar.Children.Add(MakeButton("\uE7FC", "games", () => { if (!RequireFull()) return; CommitTextEditing(); new Games.GamesWindow { Owner = this }.ShowDialog(); }));
+            Bar.Children.Add(MakeButton("\uE7FC", "games", () => { CommitTextEditing(); new Games.GamesWindow { Owner = this }.ShowDialog(); }));
             Bar.Children.Add(MakeButton("", "models3d", Show3D, new TextBlock { Text = "3D", FontSize = 24, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center }));
 
             // Страницы
@@ -342,15 +342,6 @@ namespace Maktabtuch
 
         /// <summary>Сообщение об ошибке поверх доски, без блокировки программы.</summary>
         public void ShowError(string message) => ShowToast("⚠ " + Loc.T("errorShort") + ": " + message);
-
-        /// <summary>Игры, 3D и совместная доска — только в полной версии. Иначе предлагаем ввести ключ.</summary>
-        private bool RequireFull()
-        {
-            if (App.ScreenshotMode || Licensing.LicenseManager.IsFull) return true;
-            ShowToast(Loc.T("licProOnly"));
-            new Licensing.LicenseWindow { Owner = this }.ShowDialog();
-            return Licensing.LicenseManager.IsFull;
-        }
 
         private void ShowToast(string text)
         {
