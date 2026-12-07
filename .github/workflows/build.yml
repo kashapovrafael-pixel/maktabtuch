@@ -105,6 +105,17 @@ jobs:
       - name: Build installer
         shell: pwsh
         run: |
+          # Uzbek.isl: drop message names unknown to this Inno Setup version so the build never fails on them
+          $def = Join-Path (Split-Path $env:ISCC) "Default.isl"
+          $known = Get-Content $def | Where-Object { $_ -match '^([A-Za-z0-9]+)=' } | ForEach-Object { ($_ -split '=',2)[0] }
+          $lines = Get-Content installer\Uzbek.isl -Encoding utf8
+          $section = ""
+          $kept = foreach ($l in $lines) {
+            if ($l -match '^\[(.+)\]') { $section = $Matches[1] }
+            if ($section -eq "Messages" -and $l -match '^([A-Za-z0-9]+)=' -and $known -notcontains $Matches[1]) { Write-Host "Uzbek.isl: unknown message $($Matches[1]) skipped"; continue }
+            $l
+          }
+          [IO.File]::WriteAllLines("installer\Uzbek.isl", [string[]]$kept, (New-Object Text.UTF8Encoding $true))
           & "$env:ISCC" "/DAppVersion=$env:APP_VERSION" installer\maktabtuch.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Compress-Archive -Path publish\* -DestinationPath "out\Maktabtuch-Portable-$env:APP_VERSION.zip"

@@ -138,6 +138,8 @@ namespace Maktabtuch
         public double DialogScale { get; set; } = 1.0;
         /// <summary>Пароль своей точки доступа Wi-Fi (создаётся один раз).</summary>
         public string HotspotPassword { get; set; } = "";
+        /// <summary>Язык, выбранный в установщике, который уже применён (чтобы переустановка с другим языком его сменила).</summary>
+        public string InstallLang { get; set; } = "";
         /// <summary>Избранные инструменты на панели (ключи через запятую).</summary>
         public string Favorites { get; set; } = "";
         public System.Collections.Generic.List<string> FavoriteList
@@ -169,11 +171,28 @@ namespace Maktabtuch
                             case "theme": s.Theme = val == "light" ? "light" : "dark"; break;
                             case "favorites": s.Favorites = val; break;
                             case "hotspotPassword": s.HotspotPassword = val; break;
+                            case "installLang": s.InstallLang = val; break;
                             case "dialogScale": if (double.TryParse(val, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ds)) s.DialogScale = Math.Max(0.6, Math.Min(1.6, ds)); break;
                         }
                     }
             }
             catch { /* настройки по умолчанию */ }
+            // Язык из установщика: {app}\install.ini, строка lang=uz|ru|en
+            try
+            {
+                var ini = Path.Combine(AppContext.BaseDirectory, "install.ini");
+                if (File.Exists(ini))
+                {
+                    var lang = File.ReadAllLines(ini).Select(l => l.Trim()).FirstOrDefault(l => l.StartsWith("lang="))?.Substring(5).Trim();
+                    if (lang is "uz" or "ru" or "en" && lang != s.InstallLang)
+                    {
+                        s.Lang = lang;
+                        s.InstallLang = lang;
+                        s.Save();
+                    }
+                }
+            }
+            catch { }
             return s;
         }
 
@@ -182,7 +201,7 @@ namespace Maktabtuch
             try
             {
                 Directory.CreateDirectory(App.SettingsDir);
-                File.WriteAllText(FilePath, $"lang={Lang}\ndock={Dock}\ncatalogUrl={CatalogUrl}\niconSize={IconSize}\ntheme={Theme}\ndialogScale={DialogScale.ToString(System.Globalization.CultureInfo.InvariantCulture)}\nhotspotPassword={HotspotPassword}\nfavorites={Favorites}\n");
+                File.WriteAllText(FilePath, $"lang={Lang}\ndock={Dock}\ncatalogUrl={CatalogUrl}\niconSize={IconSize}\ntheme={Theme}\ndialogScale={DialogScale.ToString(System.Globalization.CultureInfo.InvariantCulture)}\nhotspotPassword={HotspotPassword}\nfavorites={Favorites}\ninstallLang={InstallLang}\n");
             }
             catch { /* не критично */ }
         }

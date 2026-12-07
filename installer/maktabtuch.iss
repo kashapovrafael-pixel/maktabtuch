@@ -30,6 +30,12 @@ MinVersion=10.0.17763
 [Languages]
 Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 Name: "en"; MessagesFile: "compiler:Default.isl"
+; Узбекский (латиница): свой перевод поверх английского, непереведённые редкие сообщения остаются на английском
+Name: "uz"; MessagesFile: "compiler:Default.isl,Uzbek.isl"
+
+[INI]
+; Программа при запуске берёт язык, выбранный в установщике
+Filename: "{app}\install.ini"; Section: "Setup"; Key: "lang"; String: "{language}"; Flags: uninsdeletesection
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
