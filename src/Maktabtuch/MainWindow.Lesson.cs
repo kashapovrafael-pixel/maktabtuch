@@ -64,6 +64,15 @@ namespace Maktabtuch
             games.StartCustomForPreview(custom, "race", 4);
             await Task.Delay(400);
             SaveVisual((FrameworkElement)games.Content, Path.Combine(dir, "game-race.png"));
+            // Маленький экран (ноутбук 1366×768 с панелью задач): вопросы и ответы должны помещаться
+            games.Left = 0; games.Top = 0; games.Width = 1366; games.Height = 720;
+            games.StartCustomForPreview(custom, "race", 4);
+            await Task.Delay(500);
+            SaveVisual((FrameworkElement)games.Content, Path.Combine(dir, "game-small-race.png"));
+            games.SetThemeForPreview("basket");
+            games.StartForPreview("gMath", 4);
+            await Task.Delay(500);
+            SaveVisual((FrameworkElement)games.Content, Path.Combine(dir, "game-small-basket.png"));
             Games.CustomGames.Delete(custom);
             games.Close();
             var editor = new Games.GameEditorWindow(new Games.CustomGame { Template = "sort", Text = Loc.T("gEx_sort") }) { Owner = this };

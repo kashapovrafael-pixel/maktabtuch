@@ -61,7 +61,13 @@ namespace Maktabtuch.Games
             ShowInTaskbar = false;
             Background = new SolidColorBrush(Color.FromRgb(0x1B, 0x1F, 0x27));
             Stylus.SetIsPressAndHoldEnabled(this, false);
-            Loaded += (_, _) => FitToOwner(this);
+            Loaded += (_, _) =>
+            {
+                FitToOwner(this);
+                // Игра — на весь рабочий стол: на ноутбуке 1366×768 каждый пиксель на счету
+                var wa = SystemParameters.WorkArea;
+                Left = wa.Left; Top = wa.Top; Width = wa.Width; Height = wa.Height;
+            };
             Closed += (_, _) => { _timer?.Stop(); _anim?.Stop(); };
             KeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
             Content = _content;
@@ -294,7 +300,15 @@ namespace Maktabtuch.Games
                 }
                 _sharedIndex = -1;
             }
-            var root = new DockPanel();
+            // Высоты частей — доли окна, поэтому на маленьком экране всё сжимается и вопросы видны
+            var root = new Grid();
+            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            void AddRow(UIElement el, double weight)
+            {
+                root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(weight, GridUnitType.Star) });
+                Grid.SetRow(el, root.RowDefinitions.Count - 1);
+                root.Children.Add(el);
+            }
             var top = new DockPanel { Margin = new Thickness(16, 10, 16, 6) };
             var stop = Quiz.QuizWindow.Danger(Btn("", Loc.T("gStop"), () => Finish(zones)));
             DockPanel.SetDock(stop, Dock.Right);
@@ -305,13 +319,11 @@ namespace Maktabtuch.Games
             top.Children.Add(title);
             top.Children.Add(clock);
             _clock = clock;
-            DockPanel.SetDock(top, Dock.Top);
             root.Children.Add(top);
+            _sharedQuestion = null;
             if (shared)
             {
-                _sharedQuestion = new Border { CornerRadius = new CornerRadius(26), Background = new SolidColorBrush(Color.FromRgb(0xFA, 0xFB, 0xFD)), Margin = new Thickness(14, 4, 14, 4), Padding = new Thickness(12), Height = 130 };
-                DockPanel.SetDock(_sharedQuestion, Dock.Top);
-                root.Children.Add(_sharedQuestion);
+                _sharedQuestion = new Border { CornerRadius = new CornerRadius(26), Background = new SolidColorBrush(Color.FromRgb(0xFA, 0xFB, 0xFD)), Margin = new Thickness(14, 4, 14, 4), Padding = new Thickness(12), MinHeight = 60 };
             }
 
             var grid = new Grid { Margin = new Thickness(8) };
@@ -320,7 +332,13 @@ namespace Maktabtuch.Games
                 grid.ColumnDefinitions.Add(new ColumnDefinition());
                 var z = new Zone { Index = i, Rnd = new Random(Environment.TickCount + i * 7919) };
                 var color = PlayerColors[i];
-                var panel = new DockPanel();
+                var panel = new Grid();
+                void Row(UIElement el, double weight)
+                {
+                    panel.RowDefinitions.Add(new RowDefinition { Height = weight <= 0 ? GridLength.Auto : new GridLength(weight, GridUnitType.Star) });
+                    Grid.SetRow(el, panel.RowDefinitions.Count - 1);
+                    panel.Children.Add(el);
+                }
                 var head = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
                 z.ScoreText = new TextBlock { Text = "0", Foreground = Brushes.White, FontSize = 40, FontWeight = FontWeights.Bold };
                 DockPanel.SetDock(z.ScoreText, Dock.Right);
@@ -330,20 +348,16 @@ namespace Maktabtuch.Games
                 DockPanel.SetDock(ch, Dock.Left);
                 head.Children.Add(ch);
                 head.Children.Add(new TextBlock { Text = PlayerName(i), Foreground = Brushes.White, FontSize = 26, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
-                DockPanel.SetDock(head, Dock.Top);
-                panel.Children.Add(head);
+                Row(head, 0);
                 if (_theme == "basket")
                 {
                     z.Court = MakeCourt(color);
-                    var vb = new Viewbox { Child = z.Court, Height = 120, Margin = new Thickness(0, 0, 0, 8) };
-                    DockPanel.SetDock(vb, Dock.Top);
-                    panel.Children.Add(vb);
+                    Row(new Viewbox { Child = z.Court, MaxHeight = 140, Margin = new Thickness(0, 0, 0, 8) }, 0.55);
                 }
-                z.Options = new Grid { Height = 300 };
-                DockPanel.SetDock(z.Options, Dock.Bottom);
-                panel.Children.Add(z.Options);
-                z.Question = new Border { CornerRadius = new CornerRadius(24), Background = new SolidColorBrush(Color.FromRgb(0xFA, 0xFB, 0xFD)), Margin = new Thickness(0, 0, 0, 10), Padding = new Thickness(10) };
-                panel.Children.Add(z.Question);
+                z.Options = new Grid { MinHeight = 80 };
+                z.Question = new Border { CornerRadius = new CornerRadius(24), Background = new SolidColorBrush(Color.FromRgb(0xFA, 0xFB, 0xFD)), Margin = new Thickness(0, 0, 0, 10), Padding = new Thickness(10), MinHeight = 50 };
+                if (shared) Row(z.Options, 1); // общий вопрос сверху, в зоне игрока только кнопки ответов
+                else { Row(z.Question, 1); Row(z.Options, 1.5); }
                 z.Root = new Border
                 {
                     CornerRadius = new CornerRadius(28),
@@ -357,23 +371,11 @@ namespace Maktabtuch.Games
                 Grid.SetColumn(z.Root, i);
                 grid.Children.Add(z.Root);
                 zones.Add(z);
-                if (shared)
-                {
-                    // Общий вопрос сверху, а в зоне игрока только кнопки ответов на всю высоту
-                    panel.Children.Remove(z.Question);
-                    panel.Children.Remove(z.Options);
-                    z.Options.ClearValue(HeightProperty);
-                    panel.Children.Add(z.Options);
-                }
-                else NextTask(z);
+                if (!shared) NextTask(z);
             }
-            if (_theme == "race")
-            {
-                var track = MakeTrack(zones);
-                DockPanel.SetDock(track, Dock.Top);
-                root.Children.Add(track);
-            }
-            root.Children.Add(grid);
+            if (_theme == "race") AddRow(MakeTrack(zones), shared ? 0.7 : 0.9);
+            if (_sharedQuestion != null) AddRow(_sharedQuestion, 0.8);
+            AddRow(grid, 3);
             SetScreen(root);
 
             if (shared)
@@ -786,7 +788,7 @@ namespace Maktabtuch.Games
                 }
             };
             _anim.Start();
-            return new Viewbox { Child = c, Height = CurrentCustom != null ? 160 : 210, Margin = new Thickness(8, 0, 8, 0) };
+            return new Viewbox { Child = c, MaxHeight = 210, Margin = new Thickness(8, 0, 8, 0) };
         }
 
         /// <summary>
