@@ -70,7 +70,8 @@ object Render3D {
         val zb = FloatArray(W * H)
         val rot = Xf.rotate(V(0.0, 1.0, 0.0), yawDeg).then(Xf.rotate(V(1.0, 0.0, 0.0), pitchDeg))
         val r = rot.m
-        val f = (W / 2.0) / tan(Math.toRadians(20.0))
+        // Поле зрения 40° по горизонтали (как в WPF), но в широком окне — по высоте, чтобы модель не вылезала
+        val f = minOf(W / 2.0, H / 2.0 * 4.0 / 3.0) / tan(Math.toRadians(20.0))
         val cx = W / 2.0; val cy = H / 2.0
 
         for (part in model.parts) {

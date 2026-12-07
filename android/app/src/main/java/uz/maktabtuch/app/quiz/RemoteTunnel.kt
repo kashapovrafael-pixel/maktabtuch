@@ -28,6 +28,9 @@ object RemoteTunnel {
         Thread {
             var last = ""
             var found: String? = null
+            // Сервис иногда отвечает «слишком много запросов» (429) — пробуем ещё раз
+            for (attempt in 0..2) {
+            if (attempt > 0) { if (!last.contains("429")) break; Thread.sleep(5000L * attempt); synchronized(this) { proc?.destroy(); proc = null } }
             try {
                 val home = File(ctx.filesDir, "cloudflared").apply { mkdirs() }
                 val pb = ProcessBuilder(exe.absolutePath, "tunnel", "--no-autoupdate", "--protocol", "http2", "--url", "http://127.0.0.1:$localPort")
@@ -51,6 +54,8 @@ object RemoteTunnel {
                     Thread.sleep(2500) // адрес появляется чуть раньше, чем туннель начинает принимать запросы
                 }
             } catch (e: Exception) { last = e.message ?: e.toString() }
+            if (found != null) break
+            }
             ui.post {
                 if (found != null && proc != null) { url = found; port = localPort; done(found, null) }
                 else { stop(); done(null, last.takeLast(160).ifEmpty { "timeout" }) }

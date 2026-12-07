@@ -127,6 +127,7 @@ class MainActivity : Activity() {
         root = FrameLayout(this)
         shell = LinearLayout(this)
         board = BoardView(this)
+        board.setPage(pages[0])
         widgetLayer = FrameLayout(this)
         val boardHost = FrameLayout(this).apply {
             addView(board, FrameLayout.LayoutParams(MATCH, MATCH))
@@ -165,7 +166,9 @@ class MainActivity : Activity() {
         updatePageLabel()
     }
 
-    private fun iconScale() = when (Settings.iconSize) { "S" -> 0.8f; "L" -> 1.25f; else -> 1f }
+    /** Уменьшение панели, если все кнопки не помещаются на экран (как на узких панелях). */
+    private var fitScale = 1f
+    private fun iconScale() = fitScale * when (Settings.iconSize) { "S" -> 0.8f; "L" -> 1.25f; else -> 1f }
 
     /** Кнопка панели: значок и подпись под ним. */
     private fun barButton(iconName: String?, key: String, custom: View? = null, act: () -> Unit): LinearLayout {
@@ -274,7 +277,7 @@ class MainActivity : Activity() {
                     v.background = null; dockHint.visibility = View.GONE
                     if (e.actionMasked == MotionEvent.ACTION_UP) {
                         val edge = nearestEdge(e.rawX, e.rawY)
-                        if (edge != Settings.dock) { Settings.dock = edge; applyDock(edge) }
+                        if (edge != Settings.dock) { Settings.dock = edge; fitScale = 1f; buildToolbar(); applyDock(edge); setTool(board.tool) }
                     }
                     true
                 }
@@ -311,6 +314,15 @@ class MainActivity : Activity() {
             else HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; isFillViewport = true }
         scroller.addView(bar, if (vertical) FrameLayout.LayoutParams(MATCH, WRAP) else FrameLayout.LayoutParams(WRAP, MATCH))
         barFrame.addView(scroller, FrameLayout.LayoutParams(MATCH, MATCH))
+        // Не помещается — уменьшаем кнопки (до 60%), чтобы учитель видел всю панель без прокрутки
+        scroller.post {
+            val avail = if (vertical) scroller.height else scroller.width
+            val need = if (vertical) bar.height else bar.width
+            if (avail > 0 && need > avail + dp(2) && fitScale > 0.61f) {
+                fitScale = maxOf(0.6f, fitScale * avail / need * 0.97f)
+                buildToolbar(); applyDock(edge); setTool(board.tool)
+            }
+        }
         barFrame.setBackgroundColor(Th.panel)
         barFrame.setPadding(dp(4), dp(4), dp(4), dp(4))
         for (i in 0 until bar.childCount) {
@@ -330,6 +342,7 @@ class MainActivity : Activity() {
 
     /** Полная перестройка панели (язык, тема, размер значков). */
     fun rebuildUi() {
+        fitScale = 1f
         buildToolbar()
         applyDock(Settings.dock)
         setTool(board.tool)
