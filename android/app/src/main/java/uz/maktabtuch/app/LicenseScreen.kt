@@ -12,7 +12,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 
 /** Окно лицензии: код устройства, ввод ключа, статус пробного периода. */
-class LicenseScreen(act: Activity, private val onContinue: (() -> Unit)?) : Screen(act, "Maktabtuch — " + L.t("license"), full = onContinue != null) {
+class LicenseScreen(act: Activity, private val onContinue: (() -> Unit)?, private val keyText: String? = null) : Screen(act, "Maktabtuch — " + L.t("license"), full = onContinue != null) {
     private val status = act.text("", 20f)
     private val message = act.text("", 17f)
     private val key = EditText(act)
@@ -48,6 +48,7 @@ class LicenseScreen(act: Activity, private val onContinue: (() -> Unit)?) : Scre
         root.addView(buttons, lp(MATCH, WRAP))
         scrollBody(root)
         refresh()
+        keyText?.trim()?.takeIf { it.isNotEmpty() }?.let { key.setText(it); tryActivate(it) }
         if (onContinue == null) onClose = { License.ownerName = owner.text.toString() }
     }
 
@@ -72,6 +73,16 @@ class LicenseScreen(act: Activity, private val onContinue: (() -> Unit)?) : Scre
         }
         buttons.removeAllViews()
         buttons.addView(act.btn("vpn_key", L.t("licActivate"), primary = true) { tryActivate(key.text.toString()) })
+        (act as? MainActivity)?.let { m ->
+            buttons.addView(act.btn("file_open", L.t("licFromFile")) {
+                m.pickFile("*/*") { uri ->
+                    try {
+                        val t = m.contentResolver.openInputStream(uri)!!.use { it.readBytes() }.toString(Charsets.UTF_8).trim()
+                        key.setText(t); tryActivate(t)
+                    } catch (e: Exception) { info(L.t("licBadKey"), false) }
+                }
+            })
+        }
         if (state == LicenseState.Licensed || state == LicenseState.Trial || state == LicenseState.Disabled) {
             buttons.addView(act.btn("arrow_forward", L.t(if (state == LicenseState.Trial) "licTrialContinue" else "licContinue")) {
                 canContinue = true; dismiss(); onContinue?.invoke()

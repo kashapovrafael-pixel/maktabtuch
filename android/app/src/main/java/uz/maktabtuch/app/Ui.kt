@@ -184,8 +184,8 @@ open class Screen(val act: Activity, val title: String, full: Boolean = true) : 
             }
             w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         }
-        setOnDismissListener { onClose?.invoke(); hideSystemBars(act.window) }
-        setOnShowListener { hideSystemBars(window) }
+        setOnDismissListener { open.remove(this); onClose?.invoke(); hideSystemBars(act.window) }
+        setOnShowListener { open.add(this); hideSystemBars(window) }
     }
 
     fun setBody(v: View) { body.removeAllViews(); body.addView(v, FrameLayout.LayoutParams(MATCH, MATCH)) }
@@ -196,7 +196,12 @@ open class Screen(val act: Activity, val title: String, full: Boolean = true) : 
         setBody(sv)
     }
 
-    companion object { val R_STYLE_FULL = android.R.style.Theme_Material_NoActionBar_Fullscreen }
+    companion object {
+        val R_STYLE_FULL = android.R.style.Theme_Material_NoActionBar_Fullscreen
+        /** Открытые окна (для самопроверки в CI). */
+        val open = ArrayList<Screen>()
+        fun closeAll() { open.toList().forEach { try { it.dismiss() } catch (_: Exception) { } } }
+    }
 }
 
 object Dlg {

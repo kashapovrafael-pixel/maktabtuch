@@ -207,7 +207,7 @@ class QuizRunScreen(private val a: MainActivity, private val quiz: QuizData) : S
     private val lock = Any()
 
     init {
-        val left = JoinPanel(a, { server?.let { "http://${Net.localIp()}:${it.port}/" } ?: "" }, L.t("joinHint"))
+        val left = JoinPanel(a, { server?.let { "http://${Net.localIp()}:${it.port}/" } ?: "" }, L.t("joinHint"), { server?.port ?: 0 })
         val rightScroll = ScrollView(a).apply { addView(rightCol) }
         val main0 = a.row(gravity = Gravity.TOP)
         main0.addView(ScrollView(a).apply { addView(left) }, lp(a.dp(460), MATCH))
@@ -356,8 +356,10 @@ class QuizRunScreen(private val a: MainActivity, private val quiz: QuizData) : S
 }
 
 /** Как подключиться: QR-код страницы, кнопка своей точки доступа Wi-Fi. */
-class JoinPanel(private val a: MainActivity, private val url: () -> String, hint: String?) : LinearLayout(a) {
+class JoinPanel(private val a: MainActivity, private val url: () -> String, hint: String?, private val port: () -> Int = { 0 }) : LinearLayout(a) {
     private val content = a.column()
+    private val remoteBtn = FrameLayout(a)
+    private var remoteBusy = false
     private val note = a.text("", 15f, Color.rgb(0xFF, 0xB7, 0x4D))
     private val hotspotBtn = FrameLayout(a)
     private var busy = false
@@ -366,6 +368,7 @@ class JoinPanel(private val a: MainActivity, private val url: () -> String, hint
         orientation = VERTICAL
         addView(content)
         addView(hotspotBtn, lp(WRAP, WRAP).apply { topMargin = a.dp(12) })
+        addView(remoteBtn, lp(WRAP, WRAP).apply { topMargin = a.dp(8) })
         addView(note)
         if (hint != null) addView(a.text(hint, 17f, Color.rgb(0xB8, 0xC0, 0xCC)).apply { setPadding(0, a.dp(8), 0, 0) })
         // Нет сети — сразу предлагаем свою точку доступа
@@ -385,9 +388,38 @@ class JoinPanel(private val a: MainActivity, private val url: () -> String, hint
         }
     }
 
+    /** Доступ из дома: ссылка через интернет (туннель Cloudflare). */
+    private fun toggleRemote() {
+        if (remoteBusy) return
+        if (RemoteTunnel.url != null) { RemoteTunnel.stop(); note.text = ""; render(); return }
+        val p = port()
+        if (p <= 0) return
+        remoteBusy = true; note.text = L.t("hotspotStarting"); render()
+        RemoteTunnel.start(a, p) { u, err ->
+            remoteBusy = false
+            note.text = if (u != null) "" else L.t("remoteFailed") + (if (err != null) " ($err)" else "")
+            render()
+        }
+    }
+
+    override fun onDetachedFromWindow() { super.onDetachedFromWindow(); RemoteTunnel.stop() }
+
     fun render() {
         content.removeAllViews()
         hotspotBtn.removeAllViews()
+        remoteBtn.removeAllViews()
+        if (port() > 0 && RemoteTunnel.available(a)) remoteBtn.addView(a.btn("public", L.t(if (RemoteTunnel.url != null) "remoteOn" else "remoteOff"), selected = RemoteTunnel.url != null) { toggleRemote() })
+        RemoteTunnel.url?.let { remote ->
+            content.addView(a.text(L.t("remoteTitle"), 18f, Color.WHITE, true).apply { setPadding(0, 0, 0, a.dp(8)) })
+            content.addView(qrBox(remote, a.dp(300)))
+            content.addView(a.text(remote, 22f, Color.WHITE, true).apply { setPadding(0, a.dp(12), 0, 0); setTextIsSelectable(true) })
+            content.addView(a.btn("content_copy", L.t("copy")) {
+                (a.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+                    .setPrimaryClip(android.content.ClipData.newPlainText("url", remote))
+                Dlg.toast(a, L.t("copied"))
+            }, lp(WRAP, WRAP).apply { topMargin = a.dp(8) })
+            content.addView(a.text(L.t("remoteHint"), 15f, Color.rgb(0xB8, 0xC0, 0xCC)).apply { setPadding(0, a.dp(8), 0, a.dp(16)) })
+        }
         if (Hotspot.supported) hotspotBtn.addView(a.btn("wifi_tethering", L.t(if (Hotspot.active) "hotspotOn" else "hotspotOff"), selected = Hotspot.active) { toggle() })
         val u = url()
         if (Hotspot.active) {

@@ -74,6 +74,7 @@ object Books {
                 try { a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NATLIB))) } catch (e: Exception) { Dlg.info(a, NATLIB) }
             },
             a.btn("picture_as_pdf", L.t("openPdf")) { scr.dismiss(); a.pickPdf() }.apply { margins(0, 14, 0, 0) },
+            a.btn("link", L.t("addByLink")) { addByLink(a) { scr.dismiss(); show(a) } }.apply { margins(0, 14, 0, 0) },
         )
         val dir = File(Settings.docs, "PDF")
         val files = dir.listFiles { f -> f.name.endsWith(".pdf") }?.sortedByDescending { it.lastModified() } ?: emptyList()
@@ -89,5 +90,42 @@ object Books {
         }
         scr.scrollBody(c)
         scr.show()
+    }
+
+    /** Учебник по ссылке на PDF: скачиваем и кладём в «Недавние» (как «Добавить по ссылке» в Windows). */
+    private fun addByLink(a: MainActivity, refresh: () -> Unit) {
+        Dlg.prompt(a, L.t("linkPrompt")) { link0 ->
+            val link = link0.trim()
+            if (!link.startsWith("http")) return@prompt
+            val guess = Uri.parse(link).lastPathSegment?.removeSuffix(".pdf")?.takeIf { it.isNotBlank() } ?: L.t("catalogTitle")
+            Dlg.prompt(a, L.t("titlePrompt"), guess) { title0 ->
+                val title = title0.trim().ifEmpty { guess }
+                a.toast(L.t("downloading"))
+                Thread {
+                    val result: Any = try {
+                        var url = java.net.URL(link)
+                        var conn: java.net.HttpURLConnection
+                        var hops = 0
+                        while (true) {
+                            conn = url.openConnection() as java.net.HttpURLConnection
+                            conn.instanceFollowRedirects = true
+                            conn.connectTimeout = 20000; conn.readTimeout = 60000
+                            conn.setRequestProperty("User-Agent", "Maktabtuch-Android")
+                            val code = conn.responseCode
+                            if (code in 300..399 && hops++ < 5) { url = java.net.URL(url, conn.getHeaderField("Location")); conn.disconnect(); continue }
+                            if (code != 200) throw java.io.IOException("HTTP $code")
+                            break
+                        }
+                        val bytes = conn.inputStream.use { it.readBytes() }
+                        if (bytes.size < 5 || String(bytes, 0, 5, Charsets.US_ASCII) != "%PDF-") throw java.io.IOException(L.t("notPdf"))
+                        bytes
+                    } catch (e: Exception) { e.message ?: "error" }
+                    a.runOnUiThread {
+                        if (result is ByteArray) { PdfDocs.store(a, result, "$title.pdf"); a.toast(L.t("downloaded")); refresh() }
+                        else Dlg.info(a, L.t("downloadError") + "\n" + result)
+                    }
+                }.start()
+            }
+        }
     }
 }
