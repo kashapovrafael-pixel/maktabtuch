@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Ink;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace Maktabtuch
@@ -92,6 +93,8 @@ namespace Maktabtuch
     {
         public string Format { get; set; } = "maktabtuch";
         public int Version { get; set; } = 1;
+        /// <summary>Ширина доски, на которой сохранён урок (Android пишет 1920). 0 — неизвестно, без масштабирования.</summary>
+        public double BoardWidth { get; set; }
         public List<MktPage> Pages { get; set; } = new List<MktPage>();
     }
 
@@ -99,11 +102,25 @@ namespace Maktabtuch
     {
         public string Background { get; set; } = "White";
         public string Ink { get; set; } = "";
+        /// <summary>Линии в переносимом виде (для Android-версии): цвет, толщина, точки x,y,...</summary>
+        public List<MktStroke>? Strokes { get; set; }
         public List<MktText> Texts { get; set; } = new List<MktText>();
         public List<MktImage> Images { get; set; } = new List<MktImage>();
         public List<Maktabtuch.ThreeD.MktModel> Models { get; set; } = new();
         public string? Pdf { get; set; }
         public int PdfPage { get; set; }
+    }
+
+    public class MktStroke
+    {
+        /// <summary>Цвет #AARRGGBB.</summary>
+        public string C { get; set; } = "#FF000000";
+        public double W { get; set; } = 3;
+        /// <summary>Маркер.</summary>
+        public bool H { get; set; }
+        /// <summary>Карандаш (Android).</summary>
+        public bool Pc { get; set; }
+        public double[] P { get; set; } = Array.Empty<double>();
     }
 
     public class MktImage
@@ -129,9 +146,37 @@ namespace Maktabtuch
     {
         private static readonly JsonSerializerOptions Json = new() { WriteIndented = false, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
+        /// <summary>Текущая ширина доски на экране: пишется в файл и используется для масштабирования при открытии.</summary>
+        public static double CanvasWidth { get; set; }
+
+        private static MktStroke ToMkt(Stroke s)
+        {
+            var pts = s.StylusPoints;
+            var p = new double[pts.Count * 2];
+            for (int i = 0; i < pts.Count; i++)
+            {
+                p[i * 2] = Math.Round(pts[i].X, 1);
+                p[i * 2 + 1] = Math.Round(pts[i].Y, 1);
+            }
+            var da = s.DrawingAttributes;
+            return new MktStroke { C = da.Color.ToString(), W = Math.Round(Math.Max(da.Width, da.Height), 2), H = da.IsHighlighter, P = p };
+        }
+
+        private static Stroke? FromMkt(MktStroke m)
+        {
+            if (m.P == null || m.P.Length < 2) return null;
+            var pts = new StylusPointCollection();
+            for (int i = 0; i + 1 < m.P.Length; i += 2) pts.Add(new StylusPoint(m.P[i], m.P[i + 1]));
+            Color color;
+            try { color = (Color)ColorConverter.ConvertFromString(m.C); } catch { color = Colors.Black; }
+            var da = new DrawingAttributes { Color = color, Width = m.W, Height = m.W, IsHighlighter = m.H, FitToCurve = true };
+            if (m.H) da.StylusTip = StylusTip.Rectangle;
+            return new Stroke(pts, da);
+        }
+
         public static void Save(string path, IList<BoardPage> pages)
         {
-            var file = new MktFile();
+            var file = new MktFile { BoardWidth = Math.Round(CanvasWidth) };
             foreach (var p in pages)
             {
                 var mp = new MktPage { Background = p.Background.ToString(), Pdf = p.PdfPath, PdfPage = p.PdfPage };
@@ -140,6 +185,7 @@ namespace Maktabtuch
                 {
                     p.Strokes.Save(ms, true);
                     mp.Ink = Convert.ToBase64String(ms.ToArray());
+                    mp.Strokes = p.Strokes.Select(ToMkt).ToList();
                 }
                 foreach (var tb in p.Elements.OfType<TextBox>())
                 {
@@ -179,9 +225,18 @@ namespace Maktabtuch
             var file = JsonSerializer.Deserialize<MktFile>(File.ReadAllText(path), Json)
                        ?? throw new InvalidDataException("empty file");
             if (file.Format != "maktabtuch") throw new InvalidDataException("not a Maktabtuch file");
+            // Урок с доски другой ширины (например, с Android) приводим к своей
+            double k = file.BoardWidth > 0 && CanvasWidth > 0 ? CanvasWidth / file.BoardWidth : 1;
+            bool scale = Math.Abs(k - 1) > 0.01;
             var pages = new List<BoardPage>();
             foreach (var mp in file.Pages)
             {
+                if (scale)
+                {
+                    foreach (var t in mp.Texts) { t.X *= k; t.Y *= k; t.Width *= k; t.Size *= k; }
+                    foreach (var im in mp.Images) { im.X *= k; im.Y *= k; im.W *= k; im.H *= k; }
+                    foreach (var m in mp.Models ?? new()) { m.X *= k; m.Y *= k; m.W *= k; m.H *= k; }
+                }
                 var page = new BoardPage();
                 if (Enum.TryParse<BoardBackground>(mp.Background, out var bg)) page.Background = bg;
                 page.PdfPath = mp.Pdf;
@@ -191,6 +246,11 @@ namespace Maktabtuch
                     using var ms = new MemoryStream(Convert.FromBase64String(mp.Ink));
                     page.Strokes = new StrokeCollection(ms);
                 }
+                else if (mp.Strokes is { Count: > 0 })
+                {
+                    page.Strokes = new StrokeCollection(mp.Strokes.Select(FromMkt).Where(s => s != null).Cast<Stroke>());
+                }
+                if (scale && page.Strokes.Count > 0) page.Strokes.Transform(new Matrix(k, 0, 0, k, 0, 0), true);
                 foreach (var im in mp.Images)
                     if (makeImage(im) is Image image) page.Elements.Add(image);
                 foreach (var t in mp.Texts) page.Elements.Add(makeText(t));

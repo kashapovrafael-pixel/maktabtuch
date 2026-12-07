@@ -1,0 +1,13 @@
+{
+"exitConfirm": ["Выйти из программы? Урок сохранится автоматически.", "Dasturdan chiqasizmi? Dars avtomatik saqlanadi.", "Exit the app? The lesson is saved automatically."],
+"delPageConfirm": ["Удалить эту страницу?", "Bu sahifani o'chirasizmi?", "Delete this page?"],
+"discardConfirm": ["Несохранённые изменения пропадут. Продолжить?", "Saqlanmagan o'zgarishlar yo'qoladi. Davom etasizmi?", "Unsaved changes will be lost. Continue?"],
+"enterText": ["Введите текст", "Matnni kiriting", "Enter text"],
+"noFilePicker": ["На этом устройстве нет окна выбора файлов.", "Bu qurilmada fayl tanlash oynasi yo'q.", "This device has no file picker."],
+"lessonDefaultName": ["Урок", "Dars", "Lesson"],
+"isfNotice": ["Часть рукописных пометок сделана в старой Windows-версии и здесь не видна. Пересохраните урок в новой Windows-версии.", "Ba'zi qo'lyozma belgilar eski Windows versiyasida qilingan va bu yerda ko'rinmaydi. Darsni yangi Windows versiyasida qayta saqlang.", "Some ink was made in an older Windows version and is not shown here. Re-save the lesson in the new Windows version."],
+"crashLast": ["В прошлый раз программа закрылась с ошибкой:", "O'tgan safar dastur xato bilan yopildi:", "Last time the app closed with an error:"],
+"booksAndroidHint": ["Учебники можно скачать с сайта Национальной библиотеки в PDF и открыть здесь. Они откроются на доске, по ним можно писать.", "Darsliklarni Milliy kutubxona saytidan PDF ko'rinishida yuklab, shu yerda ochish mumkin. Ular doskada ochiladi va ustiga yozish mumkin.", "Download textbooks as PDF from the National Library site and open them here. They open on the board and you can write on them."],
+"recentBooks": ["Недавние", "So'nggi ochilganlar", "Recent"],
+"hotspotPermission": ["Разрешите доступ к Wi-Fi и нажмите кнопку ещё раз.", "Wi-Fi'ga ruxsat bering va tugmani yana bosing.", "Allow Wi-Fi access and press the button again."]
+}
