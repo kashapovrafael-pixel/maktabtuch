@@ -1,0 +1,77 @@
+name: Build Android
+
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['android/**', 'src/Maktabtuch/Quiz/*.html', 'src/Maktabtuch/Assets/license-public.txt', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      BUILD_NUMBER: ${{ github.run_number }}
+      APP_VERSION: 0.1.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.14.3
+
+      # Ключ подписи для Google Play хранится в секретах репозитория (никогда в коде).
+      # Без секретов сборка подписывается отладочным ключом — для проверки, не для Play Market.
+      - name: Release keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "Signing with release key"
+          else
+            echo "::warning::ANDROID_KEYSTORE_B64 secret is not set: APK/AAB are signed with a debug key"
+          fi
+
+      - name: Build APK and AAB
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: gradle -p android --no-daemon --stacktrace assembleRelease bundleRelease
+
+      - name: Collect
+        run: |
+          mkdir out
+          cp android/app/build/outputs/apk/release/app-release.apk "out/Maktabtuch-Android-$APP_VERSION.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "out/Maktabtuch-Android-$APP_VERSION.aab"
+          ls -la out
+          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs "out/Maktabtuch-Android-$APP_VERSION.apk" | head -5 || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Maktabtuch-Android-${{ env.APP_VERSION }}
+          path: out/*
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v${{ env.APP_VERSION }}
+          name: Maktabtuch Android ${{ env.APP_VERSION }}
+          target_commitish: ${{ github.sha }}
+          prerelease: ${{ github.ref != 'refs/heads/main' }}
+          files: out/*
+          body: |
+            **Установка на панель:** скачайте `Maktabtuch-Android-${{ env.APP_VERSION }}.apk` на флешку или по ссылке
+            и откройте его на панели. Если Android спросит, разрешите установку из этого источника.
+            Нужен Android 5.0 или новее.
+
+            `Maktabtuch-Android-*.aab` — файл для загрузки в Google Play Console (Play Market).

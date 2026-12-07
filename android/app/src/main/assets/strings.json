@@ -1,0 +1,1992 @@
+{
+"tools": [
+"Инструменты",
+"Asboblar",
+"Tools"
+],
+"books": [
+"Учебники",
+"Darsliklar",
+"Textbooks"
+],
+"curtain": [
+"Шторка",
+"Parda",
+"Screen shade"
+],
+"timer": [
+"Таймер",
+"Taymer",
+"Timer"
+],
+"image": [
+"Картинка",
+"Rasm",
+"Picture"
+],
+"openPdf": [
+"Открыть свой PDF",
+"O'z PDF faylini ochish",
+"Open my PDF"
+],
+"pdfFilter": [
+"PDF-файлы (*.pdf)|*.pdf",
+"PDF fayllar (*.pdf)|*.pdf",
+"PDF files (*.pdf)|*.pdf"
+],
+"imageFilter": [
+"Картинки|*.png;*.jpg;*.jpeg;*.bmp;*.gif",
+"Rasmlar|*.png;*.jpg;*.jpeg;*.bmp;*.gif",
+"Pictures|*.png;*.jpg;*.jpeg;*.bmp;*.gif"
+],
+"goToPage": [
+"Перейти к странице (1–{0}):",
+"Sahifaga o'tish (1–{0}):",
+"Go to page (1–{0}):"
+],
+"pdfError": [
+"Не удалось открыть PDF:",
+"PDF faylni ochib bo'lmadi:",
+"Could not open the PDF:"
+],
+"pdfMissing": [
+"Файл PDF не найден:",
+"PDF fayl topilmadi:",
+"PDF file not found:"
+],
+"moveBar": [
+"Перетащите, чтобы переместить панель",
+"Panelni ko'chirish uchun torting",
+"Drag to move the toolbar"
+],
+"catalogTitle": [
+"Учебники",
+"Darsliklar",
+"Textbooks"
+],
+"all": [
+"Все",
+"Hammasi",
+"All"
+],
+"grade": [
+"класс",
+"sinf",
+"grade"
+],
+"download": [
+"Скачать",
+"Yuklab olish",
+"Download"
+],
+"openBook": [
+"Открыть",
+"Ochish",
+"Open"
+],
+"downloading": [
+"Загрузка…",
+"Yuklanmoqda…",
+"Downloading…"
+],
+"downloaded": [
+"Скачан",
+"Yuklangan",
+"Downloaded"
+],
+"deleteBook": [
+"Удалить с компьютера",
+"Kompyuterdan o'chirish",
+"Remove from this computer"
+],
+"refresh": [
+"Обновить список",
+"Ro'yxatni yangilash",
+"Refresh list"
+],
+"addByLink": [
+"Добавить по ссылке",
+"Havola orqali qo'shish",
+"Add by link"
+],
+"linkPrompt": [
+"Ссылка на PDF-файл учебника:",
+"Darslik PDF fayliga havola:",
+"Link to the textbook PDF:"
+],
+"titlePrompt": [
+"Название учебника:",
+"Darslik nomi:",
+"Textbook title:"
+],
+"gradePrompt": [
+"Класс (1–11):",
+"Sinf (1–11):",
+"Grade (1–11):"
+],
+"noBooks": [
+"Список учебников пока пуст. Нажмите «Добавить по ссылке» или «Открыть свой PDF».",
+"Darsliklar ro'yxati hozircha bo'sh. «Havola orqali qo'shish» yoki «O'z PDF faylini ochish» tugmasini bosing.",
+"The textbook list is empty. Tap “Add by link” or “Open my PDF”."
+],
+"downloadError": [
+"Не удалось скачать учебник. Проверьте интернет.",
+"Darslikni yuklab bo'lmadi. Internetni tekshiring.",
+"Could not download the textbook. Check the internet connection."
+],
+"notPdf": [
+"По ссылке не PDF-файл.",
+"Havolada PDF fayl emas.",
+"The link is not a PDF file."
+],
+"close": [
+"Закрыть",
+"Yopish",
+"Close"
+],
+"ok": [
+"OK",
+"OK",
+"OK"
+],
+"natlib": [
+"Учебники Нацбиблиотеки",
+"Milliy kutubxona darsliklari",
+"National Library textbooks"
+],
+"iconSize": [
+"Размер значков",
+"Belgilar o'lchami",
+"Icon size"
+],
+"sizeS": [
+"Мелкие",
+"Kichik",
+"Small"
+],
+"sizeM": [
+"Средние",
+"O'rta",
+"Medium"
+],
+"sizeL": [
+"Крупные",
+"Katta",
+"Large"
+],
+"insertPicture": [
+"Вставить картинкой",
+"Rasm sifatida qo'yish",
+"Insert as picture"
+],
+"saveTestFile": [
+"Сохранить в файл",
+"Faylga saqlash",
+"Save to file"
+],
+"openTestFile": [
+"Открыть тест из файла",
+"Testni fayldan ochish",
+"Open test from file"
+],
+"testFilter": [
+"Тесты Maktabtuch (*.mkttest)|*.mkttest",
+"Maktabtuch testlari (*.mkttest)|*.mkttest",
+"Maktabtuch tests (*.mkttest)|*.mkttest"
+],
+"testImported": [
+"Тест добавлен",
+"Test qo'shildi",
+"Test added"
+],
+"menu": [
+"Меню",
+"Menyu",
+"Menu"
+],
+"select": [
+"Выбор",
+"Tanlash",
+"Select"
+],
+"pen": [
+"Ручка",
+"Ruchka",
+"Pen"
+],
+"highlighter": [
+"Маркер",
+"Marker",
+"Highlighter"
+],
+"eraser": [
+"Ластик",
+"O'chirg'ich",
+"Eraser"
+],
+"shapes": [
+"Фигуры",
+"Shakllar",
+"Shapes"
+],
+"text": [
+"Текст",
+"Matn",
+"Text"
+],
+"color": [
+"Цвет",
+"Rang",
+"Color"
+],
+"undo": [
+"Отменить",
+"Bekor",
+"Undo"
+],
+"redo": [
+"Вернуть",
+"Qaytarish",
+"Redo"
+],
+"clear": [
+"Очистить",
+"Tozalash",
+"Clear"
+],
+"delete": [
+"Удалить",
+"O'chirish",
+"Delete"
+],
+"page": [
+"Стр.",
+"Sah.",
+"Page"
+],
+"addPage": [
+"Новая стр.",
+"Yangi sah.",
+"New page"
+],
+"delPage": [
+"Удалить стр.",
+"Sah. o'chirish",
+"Delete page"
+],
+"fullscreen": [
+"Весь экран",
+"To'liq ekran",
+"Full screen"
+],
+"window": [
+"Окно",
+"Oyna",
+"Window"
+],
+"new": [
+"Новый урок",
+"Yangi dars",
+"New lesson"
+],
+"open": [
+"Открыть",
+"Ochish",
+"Open"
+],
+"save": [
+"Сохранить",
+"Saqlash",
+"Save"
+],
+"saveAs": [
+"Сохранить как",
+"Boshqa nomda saqlash",
+"Save as"
+],
+"export": [
+"Сохранить картинкой",
+"Rasm sifatida saqlash",
+"Save as picture"
+],
+"background": [
+"Фон",
+"Fon",
+"Background"
+],
+"exit": [
+"Выход",
+"Chiqish",
+"Exit"
+],
+"bgWhite": [
+"Белый",
+"Oq",
+"White"
+],
+"bgGrid": [
+"Клетка",
+"Katak",
+"Squares"
+],
+"bgLines": [
+"Линейка",
+"Chiziq",
+"Lines"
+],
+"bgGreen": [
+"Зелёная доска",
+"Yashil doska",
+"Green board"
+],
+"bgBlack": [
+"Чёрный",
+"Qora",
+"Black"
+],
+"thickness": [
+"Толщина",
+"Qalinlik",
+"Thickness"
+],
+"eraserSize": [
+"Размер ластика",
+"O'chirg'ich o'lchami",
+"Eraser size"
+],
+"eraseStroke": [
+"Стирать линию целиком",
+"Chiziqni butunlay o'chirish",
+"Erase whole stroke"
+],
+"line": [
+"Линия",
+"Chiziq",
+"Line"
+],
+"arrow": [
+"Стрелка",
+"Strelka",
+"Arrow"
+],
+"rect": [
+"Прямоугольник",
+"To'rtburchak",
+"Rectangle"
+],
+"ellipse": [
+"Круг / овал",
+"Doira / oval",
+"Circle / oval"
+],
+"triangle": [
+"Треугольник",
+"Uchburchak",
+"Triangle"
+],
+"fileFilter": [
+"Уроки Maktabtuch (*.mkt)|*.mkt",
+"Maktabtuch darslari (*.mkt)|*.mkt",
+"Maktabtuch lessons (*.mkt)|*.mkt"
+],
+"pngFilter": [
+"Картинка PNG (*.png)|*.png",
+"PNG rasm (*.png)|*.png",
+"PNG picture (*.png)|*.png"
+],
+"untitled": [
+"Новый урок",
+"Yangi dars",
+"New lesson"
+],
+"askSave": [
+"Сохранить изменения в уроке?",
+"Darsdagi o'zgarishlar saqlansinmi?",
+"Save changes to the lesson?"
+],
+"askClear": [
+"Очистить всю страницу?",
+"Butun sahifa tozalansinmi?",
+"Clear the whole page?"
+],
+"askDelPage": [
+"Удалить эту страницу?",
+"Bu sahifa o'chirilsinmi?",
+"Delete this page?"
+],
+"openError": [
+"Не удалось открыть файл:",
+"Faylni ochib bo'lmadi:",
+"Could not open the file:"
+],
+"saveError": [
+"Не удалось сохранить файл:",
+"Faylni saqlab bo'lmadi:",
+"Could not save the file:"
+],
+"saved": [
+"Сохранено",
+"Saqlandi",
+"Saved"
+],
+"yes": [
+"Да",
+"Ha",
+"Yes"
+],
+"no": [
+"Нет",
+"Yo'q",
+"No"
+],
+"cancel": [
+"Отмена",
+"Bekor qilish",
+"Cancel"
+],
+"about": [
+"О программе",
+"Dastur haqida",
+"About"
+],
+"aboutText": [
+"Maktabtuch — интерактивная доска для школ.\nВерсия ",
+"Maktabtuch — maktablar uchun interaktiv doska.\nVersiya ",
+"Maktabtuch — interactive whiteboard for schools.\nVersion "
+],
+"language": [
+"Язык",
+"Til",
+"Language"
+],
+"tests": [
+"Тесты",
+"Testlar",
+"Tests"
+],
+"newTest": [
+"Новый тест",
+"Yangi test",
+"New test"
+],
+"untitledTest": [
+"Новый тест",
+"Yangi test",
+"New test"
+],
+"startTest": [
+"Запустить",
+"Boshlash",
+"Start"
+],
+"deleteTest": [
+"Удалить тест",
+"Testni o'chirish",
+"Delete test"
+],
+"testTitle": [
+"Название теста",
+"Test nomi",
+"Test title"
+],
+"shuffle": [
+"Перемешивать вопросы",
+"Savollarni aralashtirish",
+"Shuffle questions"
+],
+"showScore": [
+"Показывать ученику результат",
+"O'quvchiga natijani ko'rsatish",
+"Show score to student"
+],
+"addQuestion": [
+"Добавить вопрос",
+"Savol qo'shish",
+"Add question"
+],
+"question": [
+"Вопрос",
+"Savol",
+"Question"
+],
+"qtSingle": [
+"Один ответ",
+"Bitta javob",
+"One answer"
+],
+"qtMultiple": [
+"Несколько ответов",
+"Bir nechta javob",
+"Several answers"
+],
+"qtTrueFalse": [
+"Верно / неверно",
+"To'g'ri / noto'g'ri",
+"True / false"
+],
+"qtShort": [
+"Короткий ответ",
+"Qisqa javob",
+"Short answer"
+],
+"optionsHint": [
+"Варианты ответа (нажмите на кружок слева, чтобы отметить правильный)",
+"Javob variantlari (to'g'risini belgilash uchun chapdagi tugmani bosing)",
+"Answer options (tap the button on the left to mark the correct one)"
+],
+"addOption": [
+"Добавить вариант",
+"Variant qo'shish",
+"Add option"
+],
+"correctAnswer": [
+"Правильный ответ",
+"To'g'ri javob",
+"Correct answer"
+],
+"true": [
+"Верно",
+"To'g'ri",
+"True"
+],
+"false": [
+"Неверно",
+"Noto'g'ri",
+"False"
+],
+"shortHint": [
+"Правильный ответ (несколько вариантов через ;)",
+"To'g'ri javob (bir nechta variant ; bilan)",
+"Correct answer (several variants separated by ;)"
+],
+"needQuestions": [
+"Добавьте хотя бы один вопрос.",
+"Kamida bitta savol qo'shing.",
+"Add at least one question."
+],
+"questionIncomplete": [
+"Вопрос {0} заполнен не до конца: нужен текст, варианты и правильный ответ.",
+"{0}-savol to'liq emas: matn, variantlar va to'g'ri javob kerak.",
+"Question {0} is incomplete: it needs text, options and a correct answer."
+],
+"showResults": [
+"Результаты",
+"Natijalar",
+"Results"
+],
+"closeTest": [
+"Закрыть приём ответов",
+"Javoblarni qabul qilishni yopish",
+"Stop accepting answers"
+],
+"reopenTest": [
+"Открыть приём ответов",
+"Javoblarni qabul qilishni ochish",
+"Accept answers again"
+],
+"exportResults": [
+"Сохранить для Excel",
+"Excel uchun saqlash",
+"Save for Excel"
+],
+"joinHint": [
+"Ученики подключаются к той же сети Wi-Fi, что и доска, сканируют QR-код камерой телефона и отвечают в браузере. Интернет не нужен.",
+"O'quvchilar doska ulangan Wi-Fi tarmog'iga ulanadi, QR-kodni telefon kamerasi bilan skanerlaydi va brauzerda javob beradi. Internet kerak emas.",
+"Students join the same Wi-Fi as the board, scan the QR code with the phone camera and answer in the browser. No internet needed."
+],
+"serverError": [
+"Не удалось запустить тест в сети:",
+"Testni tarmoqda ishga tushirib bo'lmadi:",
+"Could not start the test on the network:"
+],
+"answeredCount": [
+"Ответили {0} из {1}",
+"{1} tadan {0} tasi javob berdi",
+"{0} of {1} answered"
+],
+"correctPct": [
+"Правильно: {0}%",
+"To'g'ri: {0}%",
+"Correct: {0}%"
+],
+"qStudent": [
+"Ученик",
+"O'quvchi",
+"Student"
+],
+"qScore": [
+"Баллы",
+"Ball",
+"Score"
+],
+"qGrade": [
+"Оценка",
+"Baho",
+"Grade"
+],
+"models3d": [
+"3D-модели",
+"3D modellar",
+"3D models"
+],
+"insertSnapshot": [
+"Вставить на доску",
+"Doskaga qo'yish",
+"Insert on board"
+],
+"openGlb": [
+"Открыть свою модель (.glb)",
+"O'z modelini ochish (.glb)",
+"Open my model (.glb)"
+],
+"glbFilter": [
+"3D-модели (*.glb;*.gltf)|*.glb;*.gltf",
+"3D modellar (*.glb;*.gltf)|*.glb;*.gltf",
+"3D models (*.glb;*.gltf)|*.glb;*.gltf"
+],
+"resetView": [
+"Сбросить вид",
+"Ko'rinishni tiklash",
+"Reset view"
+],
+"autoRotate": [
+"Вращать",
+"Aylantirish",
+"Rotate"
+],
+"model3dHint": [
+"Вращайте модель пальцем, приближайте двумя пальцами или колёсиком",
+"Modelni barmoq bilan aylantiring, ikki barmoq yoki g'ildirak bilan yaqinlashtiring",
+"Rotate with a finger, zoom with two fingers or the mouse wheel"
+],
+"catGeometry": [
+"Геометрия",
+"Geometriya",
+"Geometry"
+],
+"catChemistry": [
+"Химия",
+"Kimyo",
+"Chemistry"
+],
+"catAstronomy": [
+"Астрономия",
+"Astronomiya",
+"Astronomy"
+],
+"mCube": [
+"Куб",
+"Kub",
+"Cube"
+],
+"mCuboid": [
+"Прямоугольный параллелепипед",
+"To'g'ri burchakli parallelepiped",
+"Cuboid"
+],
+"mSphere": [
+"Шар",
+"Shar",
+"Sphere"
+],
+"mCylinder": [
+"Цилиндр",
+"Silindr",
+"Cylinder"
+],
+"mCone": [
+"Конус",
+"Konus",
+"Cone"
+],
+"mPyramid": [
+"Четырёхугольная пирамида",
+"To'rtburchakli piramida",
+"Square pyramid"
+],
+"mTetra": [
+"Тетраэдр",
+"Tetraedr",
+"Tetrahedron"
+],
+"mOcta": [
+"Октаэдр",
+"Oktaedr",
+"Octahedron"
+],
+"mPrism": [
+"Шестиугольная призма",
+"Oltiburchakli prizma",
+"Hexagonal prism"
+],
+"mTriPrism": [
+"Треугольная призма",
+"Uchburchakli prizma",
+"Triangular prism"
+],
+"mTorus": [
+"Тор",
+"Tor",
+"Torus"
+],
+"mFrustum": [
+"Усечённый конус",
+"Kesik konus",
+"Frustum"
+],
+"mH2O": [
+"Вода H₂O",
+"Suv H₂O",
+"Water H₂O"
+],
+"mCO2": [
+"Углекислый газ CO₂",
+"Karbonat angidrid CO₂",
+"Carbon dioxide CO₂"
+],
+"mCH4": [
+"Метан CH₄",
+"Metan CH₄",
+"Methane CH₄"
+],
+"mNH3": [
+"Аммиак NH₃",
+"Ammiak NH₃",
+"Ammonia NH₃"
+],
+"mO2": [
+"Кислород O₂",
+"Kislorod O₂",
+"Oxygen O₂"
+],
+"mC2H5OH": [
+"Этанол C₂H₅OH",
+"Etanol C₂H₅OH",
+"Ethanol C₂H₅OH"
+],
+"mNaCl": [
+"Кристалл NaCl",
+"NaCl kristali",
+"NaCl crystal"
+],
+"mSolar": [
+"Солнечная система",
+"Quyosh tizimi",
+"Solar system"
+],
+"catBiology": [
+"Биология",
+"Biologiya",
+"Biology"
+],
+"catAnatomy": [
+"Анатомия",
+"Anatomiya",
+"Anatomy"
+],
+"catGeography": [
+"География",
+"Geografiya",
+"Geography"
+],
+"catMyModels": [
+"Мои модели",
+"Mening modellarim",
+"My models"
+],
+"mBenzene": [
+"Бензол C₆H₆",
+"Benzol C₆H₆",
+"Benzene C₆H₆"
+],
+"mDiamond": [
+"Кристалл алмаза",
+"Olmos kristali",
+"Diamond crystal"
+],
+"mGraphite": [
+"Графит (слои)",
+"Grafit (qatlamlar)",
+"Graphite (layers)"
+],
+"mDNA": [
+"ДНК",
+"DNK",
+"DNA"
+],
+"mAnimalCell": [
+"Клетка животного",
+"Hayvon hujayrasi",
+"Animal cell"
+],
+"mPlantCell": [
+"Клетка растения",
+"O'simlik hujayrasi",
+"Plant cell"
+],
+"mVirus": [
+"Вирус",
+"Virus",
+"Virus"
+],
+"mNeuron": [
+"Нейрон",
+"Neyron",
+"Neuron"
+],
+"mBlood": [
+"Эритроциты",
+"Eritrotsitlar",
+"Red blood cells"
+],
+"mEye": [
+"Глаз в разрезе",
+"Ko'z kesimi",
+"Eye cross-section"
+],
+"mTooth": [
+"Зуб",
+"Tish",
+"Tooth"
+],
+"mEarthLayers": [
+"Строение Земли",
+"Yer tuzilishi",
+"Earth's layers"
+],
+"gQuestion": [
+"Вопрос",
+"Savol",
+"Question"
+],
+"gGo": [
+"Поехали!",
+"Boshladik!",
+"Let's go!"
+],
+"back": [
+"Назад",
+"Orqaga",
+"Back"
+],
+"gPickChar": [
+"Выберите себе персонажа",
+"O'z qahramoningizni tanlang",
+"Pick your character"
+],
+"gWinner": [
+"Победитель",
+"G'olib",
+"Winner"
+],
+"gDraw": [
+"Ничья",
+"Durang",
+"Draw"
+],
+"chFox": [
+"Лисёнок",
+"Tulkivoy",
+"Fox cub"
+],
+"chBear": [
+"Медвежонок",
+"Ayiqcha",
+"Bear cub"
+],
+"chBunny": [
+"Зайчик",
+"Quyoncha",
+"Bunny"
+],
+"chCat": [
+"Котик",
+"Mushukcha",
+"Kitty"
+],
+"chOwl": [
+"Совёнок",
+"Boyo'g'licha",
+"Owlet"
+],
+"chRobot": [
+"Робот",
+"Robot",
+"Robot"
+],
+"chDragon": [
+"Дракончик",
+"Ajdarcha",
+"Little dragon"
+],
+"chPenguin": [
+"Пингвин",
+"Pingvin",
+"Penguin"
+],
+"gTheme": [
+"Оформление:",
+"Ko'rinish:",
+"Style:"
+],
+"gThClassic": [
+"Обычное",
+"Oddiy",
+"Classic"
+],
+"gThBasket": [
+"Баскетбол",
+"Basketbol",
+"Basketball"
+],
+"gThRace": [
+"Гонки",
+"Poyga",
+"Race"
+],
+"gFinishAt": [
+"Финиш:",
+"Marra:",
+"Finish:"
+],
+"gMyGames": [
+"Мои игры",
+"Mening o'yinlarim",
+"My games"
+],
+"gCreate": [
+"Создать игру",
+"O'yin yaratish",
+"Create a game"
+],
+"gCreateDesc": [
+"Свои задания по любому предмету",
+"Istalgan fan bo'yicha o'z topshiriqlaringiz",
+"Your own tasks for any subject"
+],
+"gEdit": [
+"Изменить",
+"O'zgartirish",
+"Edit"
+],
+"gOpenFile": [
+"Открыть игру из файла",
+"O'yinni fayldan ochish",
+"Open game from file"
+],
+"gameFilter": [
+"Игры Maktabtuch (*.mktgame)|*.mktgame",
+"Maktabtuch o'yinlari (*.mktgame)|*.mktgame",
+"Maktabtuch games (*.mktgame)|*.mktgame"
+],
+"gTrue": [
+"Верно",
+"To'g'ri",
+"True"
+],
+"gFalse": [
+"Неверно",
+"Noto'g'ri",
+"False"
+],
+"gEditor": [
+"Конструктор игры",
+"O'yin konstruktori",
+"Game builder"
+],
+"gGameTitle": [
+"Название игры",
+"O'yin nomi",
+"Game title"
+],
+"gTemplate": [
+"Вид игры",
+"O'yin turi",
+"Game type"
+],
+"gExample": [
+"Вставить пример",
+"Namuna qo'yish",
+"Insert example"
+],
+"gTasksCount": [
+"Заданий",
+"Topshiriqlar",
+"Tasks"
+],
+"gTooFew": [
+"Нужно хотя бы два задания. Проверьте формат по подсказке над полем.",
+"Kamida ikkita topshiriq kerak. Maydon ustidagi ko'rsatmani tekshiring.",
+"At least two tasks are needed. Check the format in the hint above the box."
+],
+"gT_quiz": [
+"Вопрос и ответ",
+"Savol va javob",
+"Question and answer"
+],
+"gT_pairs": [
+"Найди пару",
+"Juftini top",
+"Find the pair"
+],
+"gT_truefalse": [
+"Верно или неверно",
+"To'g'ri yoki noto'g'ri",
+"True or false"
+],
+"gT_odd": [
+"Найди лишнее",
+"Ortiqchasini top",
+"Odd one out"
+],
+"gT_sort": [
+"Распредели по группам",
+"Guruhlarga ajrat",
+"Sort into groups"
+],
+"gT_letter": [
+"Пропущенная буква",
+"Tushib qolgan harf",
+"Missing letter"
+],
+"gH_quiz": [
+"До 10 вопросов, все отвечают на один вопрос, очко получает первый. Каждая строка: вопрос = верный ответ | неверный | неверный. Неверные можно не писать, тогда возьмутся ответы из других вопросов.",
+"10 tagacha savol, birinchi to'g'ri javob bergan ochko oladi. Har bir qator: savol = to'g'ri javob | noto'g'ri | noto'g'ri. Noto'g'rilarini yozmasangiz ham bo'ladi.",
+"Up to 10 questions, the first right answer scores. Each line: question = right answer | wrong | wrong. Wrong answers are optional."
+],
+"gH_pairs": [
+"Каждая строка: слово = его пара (перевод, определение, столица…). Варианты берутся из других пар.",
+"Har bir qator: so'z = uning jufti (tarjima, ta'rif, poytaxt…).",
+"Each line: word = its pair (translation, definition, capital…)."
+],
+"gH_truefalse": [
+"Каждая строка: утверждение = да или нет.",
+"Har bir qator: fikr = ha yoki yo'q.",
+"Each line: statement = yes or no."
+],
+"gH_odd": [
+"Каждая строка — группа: Название: слово, слово, слово. Нужно минимум две группы, в одной хотя бы три слова.",
+"Har bir qator — guruh: Nomi: so'z, so'z, so'z. Kamida ikkita guruh kerak.",
+"Each line is a group: Name: word, word, word. At least two groups."
+],
+"gH_sort": [
+"Каждая строка — группа: Название: слово, слово, слово. Ученик видит слово и выбирает его группу.",
+"Har bir qator — guruh: Nomi: so'z, so'z. O'quvchi so'zni ko'radi va guruhini tanlaydi.",
+"Each line is a group: Name: word, word. The student sees a word and picks its group."
+],
+"gH_letter": [
+"Слова через запятую или по одному в строке. В каждом слове пропадёт одна буква.",
+"So'zlarni vergul bilan yoki har birini alohida qatorda yozing.",
+"Words separated by commas or one per line. One letter will be hidden."
+],
+"gEx_quiz": [
+"Столица Узбекистана = Ташкент | Самарканд | Бухара\nСколько дней в неделе = 7 | 5 | 10\nСамая длинная река Узбекистана = Амударья | Сырдарья | Зеравшан",
+"O'zbekiston poytaxti = Toshkent | Samarqand | Buxoro\nHaftada necha kun bor = 7 | 5 | 10",
+"Capital of Uzbekistan = Tashkent | Samarkand | Bukhara\nDays in a week = 7 | 5 | 10"
+],
+"gEx_pairs": [
+"apple = яблоко\ndog = собака\nbook = книга\nsun = солнце\nwater = вода",
+"apple = olma\ndog = it\nbook = kitob\nsun = quyosh\nwater = suv",
+"кот = cat\nсобака = dog\nкнига = book\nсолнце = sun"
+],
+"gEx_truefalse": [
+"Земля вращается вокруг Солнца = да\nПаук — это насекомое = нет\nВода кипит при 100 °C = да",
+"Yer Quyosh atrofida aylanadi = ha\nO'rgimchak hasharot = yo'q",
+"The Earth goes round the Sun = yes\nA spider is an insect = no"
+],
+"gEx_odd": [
+"Фрукты: яблоко, груша, слива, персик\nОвощи: морковь, капуста, лук, огурец\nЖивотные: кошка, корова, лиса, заяц",
+"Mevalar: olma, nok, olxo'ri, shaftoli\nSabzavotlar: sabzi, karam, piyoz, bodring",
+"Fruit: apple, pear, plum, peach\nVegetables: carrot, cabbage, onion"
+],
+"gEx_sort": [
+"Существительное: стол, школа, река, книга\nГлагол: бежать, читать, писать, петь\nПрилагательное: красный, большой, весёлый",
+"Ot: stol, maktab, daryo\nFe'l: yugurmoq, o'qimoq, yozmoq",
+"Noun: table, school, river\nVerb: run, read, write"
+],
+"gEx_letter": [
+"тетрадь, карандаш, учитель, портфель, линейка, пенал",
+"daftar, qalam, o'qituvchi, maktab, kitob",
+"teacher, pencil, school, ruler, notebook"
+],
+"games": [
+"Игры",
+"O'yinlar",
+"Games"
+],
+"gPlayers": [
+"Игроков:",
+"O'yinchilar:",
+"Players:"
+],
+"gTime": [
+"Время:",
+"Vaqt:",
+"Time:"
+],
+"gSec": [
+"с",
+"s",
+"s"
+],
+"gLevel": [
+"Уровень:",
+"Daraja:",
+"Level:"
+],
+"gLevel1": [
+"Лёгкий",
+"Oson",
+"Easy"
+],
+"gLevel2": [
+"Сложный",
+"Qiyin",
+"Hard"
+],
+"gNames": [
+"Имена",
+"Ismlar",
+"Names"
+],
+"gNameOf": [
+"Имя игрока",
+"O'yinchi ismi",
+"Player name"
+],
+"gPlayer": [
+"Игрок",
+"O'yinchi",
+"Player"
+],
+"gStart": [
+"Начать",
+"Boshlash",
+"Start"
+],
+"gStop": [
+"Закончить",
+"Tugatish",
+"Finish"
+],
+"gResults": [
+"Результаты",
+"Natijalar",
+"Results"
+],
+"gAgain": [
+"Ещё раз",
+"Yana bir bor",
+"Play again"
+],
+"gOther": [
+"Другая игра",
+"Boshqa o'yin",
+"Another game"
+],
+"gMath": [
+"Счёт на скорость",
+"Tez hisob",
+"Speed maths"
+],
+"gMathDesc": [
+"Реши пример и нажми верный ответ",
+"Misolni yech va to'g'ri javobni bos",
+"Solve the example and tap the right answer"
+],
+"gCompare": [
+"Больше или меньше",
+"Katta yoki kichik",
+"More or less"
+],
+"gCompareDesc": [
+"Поставь знак <, = или >",
+"<, = yoki > belgisini qo'y",
+"Choose <, = or >"
+],
+"gOdd": [
+"Найди лишнее",
+"Ortiqchasini top",
+"Odd one out"
+],
+"gOddDesc": [
+"Одно слово не подходит к остальным",
+"Bir so'z boshqalarga mos emas",
+"One word does not belong"
+],
+"gOddQ": [
+"Что лишнее?",
+"Qaysi biri ortiqcha?",
+"Which is the odd one?"
+],
+"gCount": [
+"Быстрый счёт",
+"Tez sanash",
+"Quick count"
+],
+"gCountDesc": [
+"Сколько кружков? Считай быстрее соперника",
+"Nechta doira? Raqibdan tezroq sana",
+"How many dots? Count faster"
+],
+"gLetter": [
+"Пропущенная буква",
+"Tushib qolgan harf",
+"Missing letter"
+],
+"gLetterDesc": [
+"Вставь букву, чтобы получилось слово",
+"So'z hosil bo'lishi uchun harfni qo'y",
+"Put in the letter to make a word"
+],
+"gSequence": [
+"Продолжи ряд",
+"Qatorni davom ettir",
+"Continue the row"
+],
+"hotspotOff": [
+"Своя точка доступа Wi‑Fi",
+"O'z Wi‑Fi nuqtasi",
+"Own Wi‑Fi hotspot"
+],
+"hotspotOn": [
+"Точка доступа включена (выключить)",
+"Wi‑Fi nuqtasi yoqilgan (o'chirish)",
+"Hotspot is on (turn off)"
+],
+"hotspotStarting": [
+"Подождите…",
+"Kuting…",
+"Please wait…"
+],
+"hotspotFailed": [
+"Не удалось включить точку доступа. Включите «Мобильный хот-спот» в параметрах Windows.",
+"Wi‑Fi nuqtasini yoqib bo'lmadi. Windows sozlamalarida «Mobil hotspot»ni yoqing.",
+"Couldn't start the hotspot. Turn on Mobile hotspot in Windows settings."
+],
+"hotspotStep1": [
+"Подключитесь к Wi‑Fi",
+"Wi‑Fi ga ulaning",
+"Join the Wi‑Fi"
+],
+"hotspotStep2": [
+"Откройте страницу",
+"Sahifani oching",
+"Open the page"
+],
+"hotspotPass": [
+"Пароль",
+"Parol",
+"Password"
+],
+"collab": [
+"Совместная доска",
+"Birgalikdagi doska",
+"Shared board"
+],
+"collabHint": [
+"Ученики сканируют QR-код, видят доску на своём телефоне или планшете и могут рисовать на ней.",
+"O'quvchilar QR kodni skanerlaydi, doskani telefon yoki planshetida ko'radi va unda chiza oladi.",
+"Students scan the QR code, see the board on their phone or tablet and can draw on it."
+],
+"collabStudents": [
+"Подключено: {0}",
+"Ulangan: {0}",
+"Connected: {0}"
+],
+"collabAllowDraw": [
+"Ученики могут рисовать",
+"O'quvchilar chiza oladi",
+"Students can draw"
+],
+"collabStop": [
+"Завершить",
+"Tugatish",
+"Stop"
+],
+"errorShort": [
+"Ошибка (записана в журнал)",
+"Xato (jurnalga yozildi)",
+"Error (saved to the log)"
+],
+"pages": [
+"Страницы",
+"Sahifalar",
+"Pages"
+],
+"pagesHint": [
+"Нажмите на страницу, чтобы открыть её. Кнопки сверху действуют на текущую страницу (выделена синим).",
+"Ochish uchun sahifani bosing. Yuqoridagi tugmalar joriy sahifaga (ko'k bilan belgilangan) ta'sir qiladi.",
+"Tap a page to open it. The buttons above act on the current page (highlighted in blue)."
+],
+"favHint": [
+"Нажмите ☆ справа, чтобы вынести инструмент на панель (избранное).",
+"Asbobni panelga chiqarish uchun o'ngdagi ☆ ni bosing (sevimlilar).",
+"Tap ☆ on the right to put a tool on the toolbar (favorites)."
+],
+"favAdd": [
+"В избранное на панель",
+"Panelga (sevimlilar)",
+"Add to toolbar"
+],
+"remoteOff": [
+"Доступ из дома",
+"Uydan kirish",
+"Access from home"
+],
+"remoteOn": [
+"Доступ из дома включён (выключить)",
+"Uydan kirish yoqilgan (o'chirish)",
+"Home access is on (turn off)"
+],
+"remoteTip": [
+"Ссылка через интернет для учеников дома. Работает, пока программа открыта.",
+"Uydagi o'quvchilar uchun internet havola. Dastur ochiq turganda ishlaydi.",
+"An internet link for students at home. Works while the app is open."
+],
+"remoteTitle": [
+"Ссылка для учеников дома",
+"Uydagi o'quvchilar uchun havola",
+"Link for students at home"
+],
+"remoteHint": [
+"Отправьте ссылку ученикам, например в Telegram. Она работает, пока это окно открыто и есть интернет. При каждом включении адрес новый.",
+"Havolani o'quvchilarga yuboring, masalan Telegramda. U shu oyna ochiq va internet bor ekan ishlaydi. Har safar yangi manzil.",
+"Send the link to students, e.g. in Telegram. It works while this window is open and online. The address changes each time."
+],
+"remoteFailed": [
+"Не удалось открыть доступ из интернета. Проверьте подключение к интернету.",
+"Internetdan kirishni ochib bo'lmadi. Internetni tekshiring.",
+"Couldn't open internet access. Check the internet connection."
+],
+"license": [
+"Лицензия",
+"Litsenziya",
+"License"
+],
+"licDeviceCode": [
+"Код этого устройства",
+"Ushbu qurilma kodi",
+"This device's code"
+],
+"licSendCode": [
+"Впишите название и отправьте его вместе с кодом продавцу (кнопка «Копировать» копирует оба). В ответ вы получите ключ лицензии.",
+"Nomni yozing va uni kod bilan birga sotuvchiga yuboring («Nusxalash» ikkalasini ham nusxalaydi). Javoban litsenziya kalitini olasiz.",
+"Enter a name and send it with the code to the seller (Copy copies both). You will get a license key back."
+],
+"licOwner": [
+"Название (школа, учебный центр или имя)",
+"Nomi (maktab, o'quv markazi yoki ism)",
+"Name (school, training centre or person)"
+],
+"licCopy": [
+"Копировать",
+"Nusxalash",
+"Copy"
+],
+"licCopied": [
+"Код скопирован",
+"Kod nusxalandi",
+"Code copied"
+],
+"licEnterKey": [
+"Ключ лицензии",
+"Litsenziya kaliti",
+"License key"
+],
+"licActivate": [
+"Активировать",
+"Faollashtirish",
+"Activate"
+],
+"licFromFile": [
+"Ключ из файла",
+"Fayldan kalit",
+"Key from file"
+],
+"licContinue": [
+"Продолжить",
+"Davom etish",
+"Continue"
+],
+"licTrialContinue": [
+"Продолжить пробный период",
+"Sinov muddatini davom ettirish",
+"Continue trial"
+],
+"licActive": [
+"Программа активирована.",
+"Dastur faollashtirilgan.",
+"The app is activated."
+],
+"licUntil": [
+"Подписка действует до {0} (осталось дней: {1}).",
+"Obuna {0} gacha amal qiladi ({1} kun qoldi).",
+"Subscription valid until {0} ({1} days left)."
+],
+"licForever": [
+"Бессрочно.",
+"Muddatsiz.",
+"No expiry."
+],
+"licTrial": [
+"Пробный период: осталось дней — {0}. Чтобы работать дальше, введите ключ лицензии.",
+"Sinov muddati: {0} kun qoldi. Davom etish uchun litsenziya kalitini kiriting.",
+"Trial: {0} days left. Enter a license key to keep using the app."
+],
+"licTrialOver": [
+"Пробный период закончился. Введите ключ лицензии для этого устройства.",
+"Sinov muddati tugadi. Ushbu qurilma uchun litsenziya kalitini kiriting.",
+"The trial has ended. Enter a license key for this device."
+],
+"licExpired": [
+"Срок подписки истёк. Чтобы продлить, отправьте код продавцу и введите новый ключ.",
+"Obuna muddati tugadi. Uzaytirish uchun kodni sotuvchiga yuboring va yangi kalitni kiriting.",
+"The subscription has ended. Send the code to the seller and enter a new key to renew."
+],
+"licBadKey": [
+"Ключ не подходит: он неверный или выдан для другого устройства.",
+"Kalit mos emas: noto'g'ri yoki boshqa qurilma uchun berilgan.",
+"This key doesn't work: it's wrong or was issued for another device."
+],
+"licDone": [
+"Готово, программа активирована.",
+"Tayyor, dastur faollashtirildi.",
+"Done, the app is activated."
+],
+"gSequenceDesc": [
+"Найди закономерность и следующее число",
+"Qonuniyatni va keyingi sonni top",
+"Find the rule and the next number"
+],
+"gAlgebra": [
+"Алгебра 7–11",
+"Algebra 7–11",
+"Algebra 7–11"
+],
+"gAlgebraDesc": [
+"Дроби, степени, уравнения, логарифмы",
+"Kasrlar, darajalar, tenglamalar, logarifmlar",
+"Fractions, powers, equations, logs"
+],
+"gPhys": [
+"Физика",
+"Fizika",
+"Physics"
+],
+"gPhysDesc": [
+"Единицы, формулы и задачи",
+"Birliklar, formulalar va masalalar",
+"Units, formulas and problems"
+],
+"gChem": [
+"Химия",
+"Kimyo",
+"Chemistry"
+],
+"gChemDesc": [
+"Элементы, формулы веществ",
+"Elementlar, moddalar formulasi",
+"Elements and formulas"
+],
+"mathExample": [
+"Математика: пример",
+"Matematika: misol",
+"Math: example"
+],
+"mathCheck": [
+"Проверить",
+"Tekshirish",
+"Check"
+],
+"mathAnswer": [
+"Ответ",
+"Javob",
+"Answer"
+],
+"mathNext": [
+"Новый пример",
+"Yangi misol",
+"New example"
+],
+"mathOwn": [
+"Свой пример",
+"O'z misolim",
+"My example"
+],
+"mathOwnPrompt": [
+"Напишите пример, например 25 × 4, (12 + 8) : 5, 3² + √16 или 2^10",
+"Misol yozing, masalan 25 × 4 yoki (12 + 8) : 5",
+"Type an example, e.g. 25 × 4 or (12 + 8) : 5"
+],
+"mathBad": [
+"Не понял пример. Используйте цифры, + − × : и скобки",
+"Misol tushunarsiz. Raqamlar, + − × : va qavslardan foydalaning",
+"Can't read the example. Use digits, + − × : and brackets"
+],
+"calculator": [
+"Калькулятор",
+"Kalkulyator",
+"Calculator"
+],
+"calcError": [
+"Ошибка",
+"Xato",
+"Error"
+],
+"compass": [
+"Циркуль",
+"Sirkul",
+"Compass"
+],
+"compassHint": [
+"Синяя точка — игла (двигает циркуль), зелёная — меняет радиус, оранжевая — карандаш: ведите её по кругу, чтобы чертить",
+"Ko'k nuqta — igna, yashil — radius, to'q sariq — qalam: chizish uchun aylana bo'ylab suring",
+"Blue dot is the needle (moves it), green changes the radius, orange is the pencil: drag it around to draw"
+],
+"compassCircle": [
+"Вся окружность",
+"To'liq aylana",
+"Full circle"
+],
+"mathFrac": [
+"Дроби (5–6 кл.)",
+"Kasrlar (5–6 sinf)",
+"Fractions (gr. 5–6)"
+],
+"mathNeg": [
+"Отрицательные (6 кл.)",
+"Manfiy sonlar (6 sinf)",
+"Negatives (gr. 6)"
+],
+"mathPct": [
+"Проценты (5–9 кл.)",
+"Foizlar (5–9 sinf)",
+"Percent (gr. 5–9)"
+],
+"mathPow": [
+"Степени и корни (7–8 кл.)",
+"Daraja va ildiz (7–8 sinf)",
+"Powers, roots (gr. 7–8)"
+],
+"mathEq": [
+"Уравнения (7 кл.)",
+"Tenglamalar (7 sinf)",
+"Equations (gr. 7)"
+],
+"mathQuad": [
+"Квадратные уравнения (8–9 кл.)",
+"Kvadrat tenglamalar (8–9 sinf)",
+"Quadratics (gr. 8–9)"
+],
+"mathHs": [
+"Логарифмы, тригонометрия (10–11 кл.)",
+"Logarifm, trigonometriya (10–11 sinf)",
+"Logs, trig (gr. 10–11)"
+],
+"mathOf": [
+"от",
+"dan",
+"of"
+],
+"mathBigRoot": [
+"(больший корень)",
+"(katta ildiz)",
+"(larger root)"
+],
+"mathAdd20": [
+"± до 20",
+"± 20 gacha",
+"± to 20"
+],
+"mathAdd100": [
+"± до 100",
+"± 100 gacha",
+"± to 100"
+],
+"mathMul": [
+"× таблица",
+"× jadvali",
+"× table"
+],
+"mathDiv": [
+"÷ деление",
+"÷ bo'lish",
+"÷ division"
+],
+"mathBig": [
+"до 1000",
+"1000 gacha",
+"to 1000"
+],
+"pencil": [
+"Карандаш",
+"Qalam",
+"Pencil"
+],
+"lineStyle": [
+"Вид линии",
+"Chiziq turi",
+"Line style"
+],
+"line_solid": [
+"Сплошная",
+"Yaxlit",
+"Solid"
+],
+"line_dash": [
+"Пунктир",
+"Shtrix",
+"Dashed"
+],
+"line_dot": [
+"Точки",
+"Nuqtalar",
+"Dotted"
+],
+"areaErase": [
+"Выделить область и удалить",
+"Sohani belgilab o'chirish",
+"Select an area and delete"
+],
+"areaEraseHint": [
+"Обведите прямоугольником то, что нужно удалить",
+"O'chirmoqchi bo'lgan joyni to'rtburchak bilan belgilang",
+"Drag a rectangle over what you want to delete"
+],
+"recognize": [
+"Распознать",
+"Tanib olish",
+"Recognize"
+],
+"recHint": [
+"Пишите от руки: через секунду текст станет печатным",
+"Qo'lda yozing: bir soniyadan keyin matn bosma bo'ladi",
+"Write by hand: in a second it becomes typed text"
+],
+"recNoEngine": [
+"В Windows не установлен рукописный ввод для этого языка (Параметры → Время и язык → Язык → Рукописный ввод)",
+"Windowsda bu til uchun qo'lyozma kiritish o'rnatilmagan (Sozlamalar → Vaqt va til → Til)",
+"Handwriting is not installed in Windows for this language (Settings → Time & language → Language)"
+],
+"theme": [
+"Оформление",
+"Ko'rinish",
+"Theme"
+],
+"themeDark": [
+"Тёмное",
+"Qorong'i",
+"Dark"
+],
+"themeLight": [
+"Светлое",
+"Yorug'",
+"Light"
+],
+"modelsDrawHint": [
+"Чтобы вращать модель, выберите «Выделение». С ручкой можно рисовать поверх модели",
+"Modelni aylantirish uchun «Belgilash»ni tanlang. Qalam bilan model ustiga chizish mumkin",
+"Choose Select to rotate the model. With the pen you can draw over it"
+],
+"addToLibrary": [
+"Добавить в библиотеку",
+"Kutubxonaga qo'shish",
+"Add to library"
+],
+"addedToLibrary": [
+"Модель добавлена в «Мои модели»",
+"Model «Mening modellarim»ga qo'shildi",
+"Model added to My models"
+],
+"mAtom": [
+"Модель атома",
+"Atom modeli",
+"Atom model"
+],
+"templates": [
+"Шаблоны",
+"Shablonlar",
+"Templates"
+],
+"tplTitle": [
+"Шаблоны уроков",
+"Dars shablonlari",
+"Lesson templates"
+],
+"tplNewTopic": [
+"Новая тема",
+"Yangi mavzu",
+"New topic"
+],
+"tplNewTopicD": [
+"Титул, цели, теория, пример, вопросы, итог",
+"Titul, maqsadlar, nazariya, misol, savollar, xulosa",
+"Title, goals, theory, example, questions, summary"
+],
+"tplRevision": [
+"Повторение",
+"Takrorlash",
+"Revision"
+],
+"tplRevisionD": [
+"Разминка, карточки, сортировка, «найди пару»",
+"Mashq, kartochkalar, saralash, «juftini top»",
+"Warm-up, cards, sorting, matching"
+],
+"tplGame": [
+"Игра у доски",
+"Doskada o'yin",
+"Board game"
+],
+"tplGameD": [
+"Заполни пропуски, верно/неверно, команды",
+"Bo'sh joyni to'ldir, to'g'ri/noto'g'ri, jamoalar",
+"Fill the gaps, true/false, teams"
+],
+"tplMath": [
+"Математика: координаты",
+"Matematika: koordinatalar",
+"Math: coordinates"
+],
+"tplMathD": [
+"Координатная плоскость, график, задачи",
+"Koordinata tekisligi, grafik, masalalar",
+"Coordinate plane, graph, problems"
+],
+"tplMusic": [
+"Музыка: нотный стан",
+"Musiqa: nota yo'li",
+"Music: staff"
+],
+"tplMusicD": [
+"Страницы с нотным станом",
+"Nota yo'li sahifalari",
+"Pages with music staff"
+],
+"tplReflection": [
+"Проект и рефлексия",
+"Loyiha va refleksiya",
+"Project and reflection"
+],
+"tplReflectionD": [
+"План проекта, что узнали, что было трудно",
+"Loyiha rejasi, nimani bildik, nima qiyin bo'ldi",
+"Project plan, what we learned, what was hard"
+],
+"tTitle": [
+"Тема урока",
+"Dars mavzusi",
+"Lesson topic"
+],
+"tGoals": [
+"Цели урока",
+"Dars maqsadlari",
+"Lesson goals"
+],
+"tGoal1": [
+"1. Узнаем…",
+"1. Bilib olamiz…",
+"1. We will learn…"
+],
+"tGoal2": [
+"2. Научимся…",
+"2. O'rganamiz…",
+"2. We will be able to…"
+],
+"tTheory": [
+"Теория",
+"Nazariya",
+"Theory"
+],
+"tExample": [
+"Пример",
+"Misol",
+"Example"
+],
+"tQuestions": [
+"Вопросы к классу",
+"Sinfga savollar",
+"Questions for the class"
+],
+"tSummary": [
+"Итог урока",
+"Dars xulosasi",
+"Lesson summary"
+],
+"tHomework": [
+"Домашнее задание",
+"Uy vazifasi",
+"Homework"
+],
+"tWarmup": [
+"Разминка",
+"Mashq",
+"Warm-up"
+],
+"tCards": [
+"Карточки: термин — определение",
+"Kartochkalar: atama — ta'rif",
+"Cards: term — definition"
+],
+"tSort": [
+"Распредели по группам",
+"Guruhlarga ajrat",
+"Sort into groups"
+],
+"tGroupA": [
+"Группа А",
+"A guruh",
+"Group A"
+],
+"tGroupB": [
+"Группа Б",
+"B guruh",
+"Group B"
+],
+"tMatch": [
+"Найди пару",
+"Juftini top",
+"Find the pair"
+],
+"tGaps": [
+"Заполни пропуски",
+"Bo'sh joylarni to'ldir",
+"Fill in the gaps"
+],
+"tTF": [
+"Верно или неверно?",
+"To'g'rimi yoki noto'g'rimi?",
+"True or false?"
+],
+"tTeams": [
+"Счёт команд",
+"Jamoalar hisobi",
+"Team score"
+],
+"tTeam1": [
+"Команда 1",
+"1-jamoa",
+"Team 1"
+],
+"tTeam2": [
+"Команда 2",
+"2-jamoa",
+"Team 2"
+],
+"tCoord": [
+"Координатная плоскость",
+"Koordinata tekisligi",
+"Coordinate plane"
+],
+"tGraph": [
+"Построй график",
+"Grafikni chiz",
+"Draw the graph"
+],
+"tProblems": [
+"Задачи",
+"Masalalar",
+"Problems"
+],
+"tStaff": [
+"Нотный стан",
+"Nota yo'li",
+"Music staff"
+],
+"tProject": [
+"План проекта",
+"Loyiha rejasi",
+"Project plan"
+],
+"tLearned": [
+"Что мы узнали?",
+"Nimani bilib oldik?",
+"What did we learn?"
+],
+"tHard": [
+"Что было трудно?",
+"Nima qiyin bo'ldi?",
+"What was hard?"
+],
+"bgCoord": [
+"Координаты",
+"Koordinatalar",
+"Coordinates"
+],
+"bgMusic": [
+"Нотный стан",
+"Nota yo'li",
+"Music staff"
+],
+"bgDots": [
+"Точки",
+"Nuqtalar",
+"Dots"
+],
+"ruler": [
+"Линейка",
+"Chizg'ich",
+"Ruler"
+],
+"protractor": [
+"Транспортир",
+"Transportir",
+"Protractor"
+],
+"stopwatch": [
+"Секундомер",
+"Sekundomer",
+"Stopwatch"
+],
+"randomStudent": [
+"Случайный ученик",
+"Tasodifiy o'quvchi",
+"Random student"
+],
+"dice": [
+"Кубики",
+"Kubiklar",
+"Dice"
+],
+"studentsPrompt": [
+"Список учеников (каждый с новой строки):",
+"O'quvchilar ro'yxati (har biri yangi qatordan):",
+"Student list (one per line):"
+],
+"pick": [
+"Выбрать",
+"Tanlash",
+"Pick"
+],
+"editList": [
+"Изменить список",
+"Ro'yxatni o'zgartirish",
+"Edit list"
+],
+"roll": [
+"Бросить",
+"Tashlash",
+"Roll"
+],
+"exportPdf": [
+"Сохранить урок в PDF",
+"Darsni PDF ga saqlash",
+"Save lesson as PDF"
+],
+"recovered": [
+"Восстановлен несохранённый урок",
+"Saqlanmagan dars tiklandi",
+"Unsaved lesson recovered"
+],
+"duplicate": [
+"Копия",
+"Nusxa",
+"Duplicate"
+],
+"toolsHint": [
+"Двигайте за ручку со стрелками или двумя пальцами, поворачивайте за круглую ручку. Ведите ручкой вдоль края — линия будет ровной",
+"Strelkali tutqich yoki ikki barmoq bilan suring, dumaloq tutqich bilan aylantiring. Chekka bo'ylab chizing — chiziq tekis bo'ladi",
+"Move by the arrows handle or with two fingers, rotate by the round handle. Draw along the edge for a straight line"
+]
+}

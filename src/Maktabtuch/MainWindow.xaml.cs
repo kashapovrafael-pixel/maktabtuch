@@ -81,6 +81,7 @@ namespace Maktabtuch
         public MainWindow()
         {
             InitializeComponent();
+            Ink.SizeChanged += (_, _) => BoardFile.CanvasWidth = Ink.ActualWidth;
             BuildToolbar();
 
             Ink.EditingModeInverted = InkCanvasEditingMode.EraseByStroke;
