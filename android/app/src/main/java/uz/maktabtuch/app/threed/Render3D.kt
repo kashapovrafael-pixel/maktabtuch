@@ -64,13 +64,14 @@ object Render3D {
     private const val L1 = 0.816; private const val L2 = 0.314
     private const val AMB = 0.376; private const val AMB_B = 0.408
 
-    fun render(model: Model3, w: Int, h: Int, yawDeg: Double, pitchDeg: Double, distance: Double, bg: Int = 0, ss: Int = 1): Bitmap {
+    fun render(model: Model3, w: Int, h: Int, yawDeg: Double, pitchDeg: Double, distance: Double, bg: Int = 0, ss: Int = 1, zoom: Double = 1.0): Bitmap {
         val W = max(1, w * ss); val H = max(1, h * ss)
         val px = IntArray(W * H); if (bg != 0) px.fill(bg)
         val zb = FloatArray(W * H)
         val rot = Xf.rotate(V(0.0, 1.0, 0.0), yawDeg).then(Xf.rotate(V(1.0, 0.0, 0.0), pitchDeg))
         val r = rot.m
-        val f = (W / 2.0) / tan(Math.toRadians(20.0))
+        // Поле зрения 40° по горизонтали (как в WPF), но в широком окне — по высоте, чтобы модель не вылезала
+        val f = zoom * minOf(W / 2.0, H / 2.0 * 4.0 / 3.0) / tan(Math.toRadians(20.0))
         val cx = W / 2.0; val cy = H / 2.0
 
         for (part in model.parts) {

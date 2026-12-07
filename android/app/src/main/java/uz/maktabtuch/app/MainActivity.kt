@@ -50,7 +50,7 @@ class MainActivity : Activity() {
     private lateinit var root: FrameLayout
     private lateinit var shell: LinearLayout
     private lateinit var barFrame: FrameLayout
-    private lateinit var bar: LinearLayout
+    internal lateinit var bar: LinearLayout
     private lateinit var dockHint: View
     private lateinit var toastView: TextView
     val overlay: FrameLayout get() = root
@@ -60,7 +60,7 @@ class MainActivity : Activity() {
     private var fileUri: Uri? = null
     private var fileName: String? = null
     private var dirty = false
-    private var lastMenu: PopupWindow? = null
+    internal var lastMenu: PopupWindow? = null
 
     private val toolButtons = HashMap<Tool, View>()
     private lateinit var colorDot: View
@@ -81,7 +81,8 @@ class MainActivity : Activity() {
         Thread.setDefaultUncaughtExceptionHandler(CrashLog(this, Thread.getDefaultUncaughtExceptionHandler()))
         buildUi()
         hideSystemBars(window)
-        if (LicenseScreen.needed()) LicenseScreen(this) { afterLicense() }.show()
+        if (CiTest.enabled(this)) { CiTest.run(this); return }
+        if (LicenseScreen.needed()) LicenseScreen(this, { afterLicense() }).show()
         else afterLicense()
     }
 
@@ -126,6 +127,7 @@ class MainActivity : Activity() {
         root = FrameLayout(this)
         shell = LinearLayout(this)
         board = BoardView(this)
+        board.setPage(pages[0])
         widgetLayer = FrameLayout(this)
         val boardHost = FrameLayout(this).apply {
             addView(board, FrameLayout.LayoutParams(MATCH, MATCH))
@@ -155,6 +157,8 @@ class MainActivity : Activity() {
         board.onModelOpen = { m -> ModelsScreen(this, m).show() }
         board.pdfRenderer = { p -> PdfDocs.bitmapFor(p) }
         board.snapper = { s -> Widgets.snap(this, s) }
+        board.onRecognizeStroke = { s -> recPending.add(s); ui.removeCallbacks(recRun); ui.postDelayed(recRun, 1300) }
+        board.onInkDown = { ui.removeCallbacks(recRun) }
 
         buildToolbar()
         applyDock(Settings.dock)
@@ -162,7 +166,9 @@ class MainActivity : Activity() {
         updatePageLabel()
     }
 
-    private fun iconScale() = when (Settings.iconSize) { "S" -> 0.8f; "L" -> 1.25f; else -> 1f }
+    /** Уменьшение панели, если все кнопки не помещаются на экран (как на узких панелях). */
+    private var fitScale = 1f
+    private fun iconScale() = fitScale * when (Settings.iconSize) { "S" -> 0.8f; "L" -> 1.25f; else -> 1f }
 
     /** Кнопка панели: значок и подпись под ним. */
     private fun barButton(iconName: String?, key: String, custom: View? = null, act: () -> Unit): LinearLayout {
@@ -196,7 +202,7 @@ class MainActivity : Activity() {
         for ((tool, ic, key) in listOf(
             Triple(Tool.Select, "near_me", "select"), Triple(Tool.Pen, "edit", "pen"), Triple(Tool.Pencil, "create", "pencil"),
             Triple(Tool.Highlighter, "border_color", "highlighter"), Triple(Tool.Eraser, "auto_fix_normal", "eraser"),
-            Triple(Tool.Shape, "category", "shapes"), Triple(Tool.Text, "title", "text")
+            Triple(Tool.Shape, "category", "shapes"), Triple(Tool.Text, "title", "text"), Triple(Tool.Recognize, "gesture", "recognize")
         )) {
             val b = barButton(ic, key) { onToolClicked(tool) }
             toolButtons[tool] = b; bar.addView(b)
@@ -271,7 +277,7 @@ class MainActivity : Activity() {
                     v.background = null; dockHint.visibility = View.GONE
                     if (e.actionMasked == MotionEvent.ACTION_UP) {
                         val edge = nearestEdge(e.rawX, e.rawY)
-                        if (edge != Settings.dock) { Settings.dock = edge; applyDock(edge) }
+                        if (edge != Settings.dock) { Settings.dock = edge; fitScale = 1f; buildToolbar(); applyDock(edge); setTool(board.tool) }
                     }
                     true
                 }
@@ -308,6 +314,15 @@ class MainActivity : Activity() {
             else HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; isFillViewport = true }
         scroller.addView(bar, if (vertical) FrameLayout.LayoutParams(MATCH, WRAP) else FrameLayout.LayoutParams(WRAP, MATCH))
         barFrame.addView(scroller, FrameLayout.LayoutParams(MATCH, MATCH))
+        // Не помещается — уменьшаем кнопки (до 60%), чтобы учитель видел всю панель без прокрутки
+        scroller.post {
+            val avail = if (vertical) scroller.height else scroller.width
+            val need = if (vertical) bar.height else bar.width
+            if (avail > 0 && need > avail + dp(2) && fitScale > 0.61f) {
+                fitScale = maxOf(0.6f, fitScale * avail / need * 0.97f)
+                buildToolbar(); applyDock(edge); setTool(board.tool)
+            }
+        }
         barFrame.setBackgroundColor(Th.panel)
         barFrame.setPadding(dp(4), dp(4), dp(4), dp(4))
         for (i in 0 until bar.childCount) {
@@ -327,6 +342,7 @@ class MainActivity : Activity() {
 
     /** Полная перестройка панели (язык, тема, размер значков). */
     fun rebuildUi() {
+        fitScale = 1f
         buildToolbar()
         applyDock(Settings.dock)
         setTool(board.tool)
@@ -394,7 +410,37 @@ class MainActivity : Activity() {
         setTool(t)
     }
 
+    // ----- Ручка распознавания: через секунду после последнего штриха текст становится печатным -----
+    private val ui = android.os.Handler(android.os.Looper.getMainLooper())
+    private val recPending = ArrayList<uz.maktabtuch.app.board.Stroke>()
+    private var recBusy = false
+    private val recRun = Runnable { recognizePending() }
+
+    private fun recognizePending() {
+        ui.removeCallbacks(recRun)
+        if (recBusy) { ui.postDelayed(recRun, 500); return }
+        val p = board.page
+        val strokes = recPending.filter { it in p.strokes }
+        recPending.clear()
+        if (strokes.isEmpty()) return
+        recBusy = true
+        toast(L.t("recWorking"))
+        InkRec.recognize(strokes) { lines, err ->
+            recBusy = false
+            if (lines == null) { toast(L.t("recFailed") + (if (err.isNullOrBlank()) "" else " ($err)")); return@recognize }
+            val text = lines.joinToString("\n").trim()
+            if (text.isEmpty() || board.page !== p) return@recognize
+            var l = Float.MAX_VALUE; var t = Float.MAX_VALUE; var r = 0f; var b = 0f
+            strokes.forEach { val bb = it.bounds(); l = minOf(l, bb.left); t = minOf(t, bb.top); r = maxOf(r, bb.right); b = maxOf(b, bb.bottom) }
+            val size = ((b - t) / maxOf(1, lines.size) * 0.8f).coerceIn(18f, 140f)
+            val item = TextItem(text, strokes[0].color, size, 0f).apply { x = l; y = t }
+            board.replaceStrokesWithText(strokes, item)
+        }
+    }
+
     fun setTool(t: Tool) {
+        if (board.tool == Tool.Recognize && t != Tool.Recognize) recognizePending()
+        if (t == Tool.Recognize && board.tool != t) toast(L.t("recHint"))
         board.tool = t
         if (t in listOf(Tool.Pen, Tool.Pencil, Tool.Highlighter)) lastInkTool = t
         updateButtons()
@@ -423,7 +469,7 @@ class MainActivity : Activity() {
     private val hlColors = intArrayOf(Color.rgb(0xFF, 0xEB, 0x3B), Color.rgb(0x76, 0xFF, 0x03), Color.rgb(0xFF, 0x40, 0x81),
         Color.rgb(0x40, 0xC4, 0xFF), Color.rgb(0xFF, 0x91, 0x00))
 
-    private fun showColorPopup(anchor: View) {
+    internal fun showColorPopup(anchor: View) {
         val root = column()
         lateinit var pw: PopupWindow
         val t = board.tool
@@ -538,7 +584,7 @@ class MainActivity : Activity() {
     //  Меню
     // =====================================================================
 
-    private fun showMainMenu(anchor: View) {
+    internal fun showMainMenu(anchor: View) {
         val root = column()
         lateinit var pw: PopupWindow
         root.addView(menuItem("insert_drive_file", L.t("new")) { newLesson() })
@@ -605,7 +651,7 @@ class MainActivity : Activity() {
         Triple("calculator", "dialpad") { Widgets.calculator(this) },
     )
 
-    private fun showToolsMenu(anchor: View) {
+    internal fun showToolsMenu(anchor: View) {
         val root = column(text(L.t("favHint"), 14f, Th.panelMuted).apply { setPadding(dp(8), 0, dp(8), dp(6)); maxWidth = dp(380) })
         for ((key, ic, act) in toolEntries()) {
             val fav = key in Settings.favorites
@@ -715,7 +761,7 @@ class MainActivity : Activity() {
         updatePageLabel(); updateButtons()
     }
 
-    private fun showPagesPanel() {
+    internal fun showPagesPanel() {
         val scr = Screen(this, L.t("pages"))
         val grid = FlowLayout(this, dp(14))
         val tw = dp(260); val th = (tw * board.boardH / uz.maktabtuch.app.board.BOARD_W).toInt().coerceAtLeast(dp(100))
@@ -736,9 +782,14 @@ class MainActivity : Activity() {
         val acts = FlowLayout(this)
         acts.addView(btn("note_add", L.t("addPage"), primary = true) { scr.dismiss(); addPage() })
         acts.addView(btn("delete", L.t("delPage")) { scr.dismiss(); deletePage() })
+        if (pages.size > 1) acts.addView(btn("low_priority", L.t("goToPage").replace("{0}", pages.size.toString()).trimEnd(':', ' ')) {
+            Dlg.prompt(this, L.t("goToPage").replace("{0}", pages.size.toString()), "", number = true) { v ->
+                v.trim().toIntOrNull()?.let { n -> if (n in 1..pages.size) { scr.dismiss(); goToPage(n - 1) } }
+            }
+        })
         acts.addView(btn("save", L.t("save")) { scr.dismiss(); save(false) })
         acts.addView(btn("image", L.t("export")) { scr.dismiss(); exportPng() })
-        scr.scrollBody(column(acts, grid.apply { setPadding(0, dp(16), 0, 0) }))
+        scr.scrollBody(column(text(L.t("pagesHint"), 15f, Th.muted).apply { setPadding(0, 0, 0, dp(10)) }, acts, grid.apply { setPadding(0, dp(16), 0, 0) }))
         scr.show()
     }
 
@@ -873,7 +924,7 @@ class MainActivity : Activity() {
         val lower = name.lowercase()
         val bytes = contentResolver.openInputStream(uri)!!.use { it.readBytes() }
         if (lower.endsWith(".pdf") || (bytes.size > 4 && String(bytes, 0, 4) == "%PDF")) { openPdfBytes(bytes, name); return }
-        if (lower.endsWith(".mktkey")) { LicenseScreen(this, null).show(); return }
+        if (lower.endsWith(".mktkey")) { LicenseScreen(this, null, String(bytes, Charsets.UTF_8)).show(); return }
         val text = String(bytes, Charsets.UTF_8)
         if (lower.endsWith(".mkttest") || (text.contains("\"questions\"") && !text.contains("\"maktabtuch\""))) {
             val q = QuizStore.import(text); toast(L.t("testImported") + ": " + q.title); TestsScreen(this).show(); return

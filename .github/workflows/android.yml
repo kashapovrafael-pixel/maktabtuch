@@ -10,25 +10,54 @@ permissions:
   contents: write
 
 jobs:
+  # Доступ из дома: cloudflared под Android (собирается один раз на версию, дальше из кэша)
+  cloudflared:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Latest cloudflared version
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "tag=$(gh api repos/cloudflare/cloudflared/releases/latest --jq .tag_name)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: android/app/src/main/jniLibs
+          key: cloudflared-android-${{ steps.v.outputs.tag }}-v1
+      - uses: actions/setup-go@v5
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          go-version: stable
+      - name: Build cloudflared for Android
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: android/ci/build-cloudflared.sh "${{ steps.v.outputs.tag }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jniLibs
+          path: android/app/src/main/jniLibs
+
   build:
+    needs: cloudflared
     runs-on: ubuntu-latest
     env:
       BUILD_NUMBER: ${{ github.run_number }}
       APP_VERSION: 0.1.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
-
+      - uses: actions/download-artifact@v4
+        with:
+          name: jniLibs
+          path: android/app/src/main/jniLibs
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.14.3
 
-      # Ключ подписи для Google Play хранится в секретах репозитория (никогда в коде).
-      # Без секретов сборка подписывается отладочным ключом — для проверки, не для Play Market.
+      # Ключ подписи хранится в секретах репозитория (никогда в коде). Без секретов — отладочный ключ.
       - name: Release keystore
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
@@ -38,10 +67,10 @@ jobs:
             echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
             echo "Signing with release key"
           else
-            echo "::warning::ANDROID_KEYSTORE_B64 secret is not set: APK/AAB are signed with a debug key"
+            echo "::warning::ANDROID_KEYSTORE_B64 secret is not set: APK is signed with a debug key"
           fi
 
-      - name: Build APK and AAB
+      - name: Build APK
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -54,7 +83,7 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk "out/Maktabtuch-Android-$APP_VERSION.apk"
           cp android/app/build/outputs/bundle/release/app-release.aab "out/Maktabtuch-Android-$APP_VERSION.aab"
           ls -la out
-          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs "out/Maktabtuch-Android-$APP_VERSION.apk" | head -5 || true
+          unzip -l "out/Maktabtuch-Android-$APP_VERSION.apk" | grep -E "\.so$" || true
 
       - uses: actions/upload-artifact@v4
         with:
@@ -72,6 +101,53 @@ jobs:
           body: |
             **Установка на панель:** скачайте `Maktabtuch-Android-${{ env.APP_VERSION }}.apk` на флешку или по ссылке
             и откройте его на панели. Если Android спросит, разрешите установку из этого источника.
-            Нужен Android 5.0 или новее.
 
-            `Maktabtuch-Android-*.aab` — файл для загрузки в Google Play Console (Play Market).
+  # Самопроверка: отладочная сборка в эмуляторе Android, скриншоты всех экранов, туннель и распознавание
+  emulator-test:
+    needs: cloudflared
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: jniLibs
+          path: android/app/src/main/jniLibs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.14.3
+      - name: Build debug APK (with x86_64)
+        env:
+          INCLUDE_X86_64: '1'
+        run: gradle -p android --no-daemon assembleDebug
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run in emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          profile: pixel_c
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: android/ci/emulator-test.sh android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish screenshots to the android-previews branch
+        if: always()
+        continue-on-error: true
+        run: |
+          [ -d shots ] || exit 0
+          cd shots
+          git init -q -b android-previews
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Android screenshots ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" android-previews

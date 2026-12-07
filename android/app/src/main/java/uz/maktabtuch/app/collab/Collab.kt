@@ -158,7 +158,7 @@ class Collab(private val a: MainActivity) {
                 val i = parent.indexOfChild(allow); parent.removeViewAt(i); allow = allowBtn(); parent.addView(allow, i)
             }
             allow = allowBtn()
-            val join = JoinPanel(a, { c.url }, L.t("collabHint"))
+            val join = JoinPanel(a, { c.url }, L.t("collabHint"), { c.port })
             val panel = a.column(a.text(L.t("collab"), 24f, Color.WHITE, true), join, count, allow)
             panel.setPadding(a.dp(8), 0, a.dp(8), a.dp(8))
             join.render()

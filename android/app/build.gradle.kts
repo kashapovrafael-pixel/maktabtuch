@@ -17,6 +17,11 @@ android {
         targetSdk = 36
         versionCode = 100 + buildNumber
         versionName = "0.1.$buildNumber"
+        // Панели — ARM; x86_64 только для проверки в эмуляторе (CI)
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+            if (System.getenv("INCLUDE_X86_64") == "1") abiFilters += "x86_64"
+        }
     }
 
     signingConfigs {
@@ -46,6 +51,8 @@ android {
     }
 
     packaging {
+        // cloudflared (доступ из дома) запускается как программа из папки нативных библиотек
+        jniLibs.useLegacyPackaging = true
         resources.excludes += setOf("META-INF/*.kotlin_module", "kotlin/**", "DebugProbesKt.bin")
     }
 }
@@ -59,6 +66,8 @@ kotlin {
 dependencies {
     // QR-коды для тестов и общей доски (чистая Java, без сервисов Google)
     implementation("com.google.zxing:core:3.5.3")
+    // Распознавание рукописного текста (языковая модель скачивается при первом использовании)
+    implementation("com.google.mlkit:digital-ink-recognition:18.1.0")
 }
 
 // Страницы для телефонов учеников и открытый ключ лицензии — общие с Windows-версией

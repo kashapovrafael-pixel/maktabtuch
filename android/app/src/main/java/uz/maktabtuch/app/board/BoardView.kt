@@ -24,7 +24,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
-enum class Tool { Select, Pen, Pencil, Highlighter, Eraser, AreaErase, Shape, Text }
+enum class Tool { Select, Pen, Pencil, Highlighter, Eraser, AreaErase, Shape, Text, Recognize }
 enum class ShapeKind { Line, Arrow, Rectangle, Ellipse, Triangle }
 
 /**
@@ -52,6 +52,9 @@ class BoardView(ctx: Context) : View(ctx) {
     var onSelection: ((Boolean) -> Unit)? = null
     var onTextRequest: ((x: Float, y: Float, existing: TextItem?) -> Unit)? = null
     var onStrokeAdded: ((Stroke) -> Unit)? = null
+    /** Ручка распознавания: штрих закончен / палец снова коснулся доски. */
+    var onRecognizeStroke: ((Stroke) -> Unit)? = null
+    var onInkDown: (() -> Unit)? = null
     var onStrokeRemoved: ((Stroke) -> Unit)? = null
     var onPageReset: (() -> Unit)? = null
     /** Выравнивание линии по линейке/транспортиру (может заменить точки). */
@@ -265,7 +268,7 @@ class BoardView(ctx: Context) : View(ctx) {
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
         when (tool) {
-            Tool.Pen, Tool.Pencil, Tool.Highlighter -> inkTouch(e)
+            Tool.Pen, Tool.Pencil, Tool.Highlighter, Tool.Recognize -> inkTouch(e)
             Tool.Eraser -> eraserTouch(e)
             Tool.Shape -> shapeTouch(e)
             Tool.AreaErase, Tool.Select -> selectTouch(e)
@@ -282,6 +285,7 @@ class BoardView(ctx: Context) : View(ctx) {
                 val i = e.actionIndex
                 val id = e.getPointerId(i)
                 val x = bx(e, i); val y = by(e, i)
+                onInkDown?.invoke()
                 val s = when (tool) {
                     Tool.Pencil -> Stroke(floatArrayOf(x, y), Color.argb(0xC8, Color.red(pencilColor), Color.green(pencilColor), Color.blue(pencilColor)), pencilWidth, pencil = true)
                     Tool.Highlighter -> Stroke(floatArrayOf(x, y), hlColor, hlWidth, highlighter = true)
@@ -318,6 +322,7 @@ class BoardView(ctx: Context) : View(ctx) {
     }
 
     private fun finishStroke(s: Stroke) {
+        if (tool == Tool.Recognize) { addStrokes(listOf(s)); onRecognizeStroke?.invoke(s); return }
         snapper?.invoke(s)
         val pieces = if (!s.highlighter && lineStyle != "solid") Dashes.split(s, lineStyle) else listOf(s)
         addStrokes(pieces)
@@ -468,6 +473,19 @@ class BoardView(ctx: Context) : View(ctx) {
         val x = bx(e, 0); val y = by(e, 0)
         val hit = page.items.lastOrNull { it is TextItem && it.bounds().contains(x, y) } as TextItem?
         onTextRequest?.invoke(x, y, hit)
+    }
+
+    /** Заменяет рукописные штрихи печатным текстом (одно действие отмены). */
+    fun replaceStrokesWithText(strokes: List<Stroke>, item: TextItem) {
+        val p = page
+        val list = strokes.filter { it in p.strokes }
+        p.strokes.removeAll(list.toSet()); list.forEach { onStrokeRemoved?.invoke(it) }
+        p.items.add(item)
+        push(Action(
+            undo = { p.items.remove(item); p.strokes.addAll(list); list.forEach { onStrokeAdded?.invoke(it) } },
+            redo = { p.strokes.removeAll(list.toSet()); list.forEach { onStrokeRemoved?.invoke(it) }; p.items.add(item) }
+        ))
+        cacheValid = false; invalidate(); changed()
     }
 
     fun addItem(item: Item, record: Boolean = true) {
