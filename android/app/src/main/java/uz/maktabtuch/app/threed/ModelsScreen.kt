@@ -60,7 +60,7 @@ class ModelView(ctx: Context) : View(ctx) {
         val w = (width * k).toInt().coerceAtLeast(1); val h = (height * k).toInt().coerceAtLeast(1)
         val y = yaw; val p = pitch; val d = distance
         exec.execute {
-            val b = try { Render3D.render(m, w, h, y, p, d, 0, 1) } catch (e: Throwable) { null }
+            val b = try { Render3D.render(m, w, h, y, p, d, 0, 1, 0.8) } catch (e: Throwable) { null }
             ui.post {
                 busy = false
                 if (b != null) { frame = b; invalidate() }
