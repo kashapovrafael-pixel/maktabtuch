@@ -14,6 +14,18 @@ namespace Maktabtuch
         /// <summary>Снимки на сборочном сервере: ошибки пишем в журнал, окна с сообщениями не показываем.</summary>
         public static bool ScreenshotMode;
 
+        static App()
+        {
+            // Мультитач через WM_POINTER включён в runtimeconfig; строка touchPointer=false в settings.txt возвращает старый способ
+            try
+            {
+                var f = Path.Combine(SettingsDir, "settings.txt");
+                if (File.Exists(f) && File.ReadAllLines(f).Any(l => l.Trim().Replace(" ", "") == "touchPointer=false"))
+                    AppContext.SetSwitch("Switch.System.Windows.Input.Stylus.EnablePointerSupport", false);
+            }
+            catch { }
+        }
+
         private void OnStartup(object sender, StartupEventArgs e)
         {
             if (e.Args.Length == 2 && e.Args[0] == "--render-models")
