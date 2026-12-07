@@ -1,0 +1,4 @@
+Microsoft English (US) Handwriting Recognizer
+Microsoft English (Canada) Handwriting Recognizer
+---
+10

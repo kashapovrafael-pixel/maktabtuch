@@ -1,0 +1,6 @@
+tplNewTopic: 306 ms, pages 6
+tplRevision: 316 ms, pages 4
+tplGame: 302 ms, pages 3
+tplMath: 303 ms, pages 3
+tplMusic: 301 ms, pages 3
+tplReflection: 300 ms, pages 3
